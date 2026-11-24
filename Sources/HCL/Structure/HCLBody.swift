@@ -82,6 +82,20 @@ public protocol HCLBody: Sendable {
   /// A range where a missing attribute or block could go, for diagnostics.
   var missingItemRange: HCLRange { get }
 
+  /// Whether the content of the body is not known yet. The default is
+  /// `false`.
+  ///
+  /// An ``HCLSpec`` that decodes blocks gives an unknown value if
+  /// the body of one of them is unknown.
+  var isUnknown: Bool { get }
+
+  /// The marks for a value that is decoded from the body. The default is
+  /// no marks.
+  ///
+  /// An ``HCLSpec`` that decodes blocks into a collection or an
+  /// object adds these marks to the value of each block.
+  var valueMarks: CtyValueMarks { get }
+
   /// The blocks that contain the position, the outermost first and the
   /// innermost last. The default is no blocks.
   func blocks(at position: HCLPosition) -> [HCLBlock]
@@ -103,6 +117,10 @@ public protocol HCLBody: Sendable {
 
 // The defaults, for a body that has no source or that cannot be unknown.
 extension HCLBody {
+  public var isUnknown: Bool { false }
+
+  public var valueMarks: CtyValueMarks { CtyValueMarks() }
+
   public func blocks(at position: HCLPosition) -> [HCLBlock] { [] }
 
   public func attribute(at position: HCLPosition) -> HCLAttribute? { nil }
