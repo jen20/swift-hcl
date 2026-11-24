@@ -1,11 +1,12 @@
 import Cty
 
 /// A field of an ``HCLDecodable`` type and the configuration item that it
-/// holds. Use it as ``HCLField``.
+/// holds. Use it as ``HCLField`` or ``HCLCodableField``.
 ///
 /// Make a field with the factory function for its kind, such as
 /// `attribute(_:_:)` or `block(_:_:)`. The type of the field decides how it
-/// decodes, and the value that it gets when the body does not set it.
+/// decodes, how it encodes, and the value that it gets when the body does
+/// not set it.
 public struct HCLTypedField<Root, Mode: HCLFieldMode>: Sendable {
   /// The configuration item that a field holds.
   enum Kind: Hashable, Sendable {
@@ -37,6 +38,17 @@ public struct HCLTypedField<Root, Mode: HCLFieldMode>: Sendable {
 
   let action: Action
 
+  /// Writes the field of a value into the content of its body. It is
+  /// `nil` for a field that does not encode.
+  let encode: Encode?
+
+  /// The label that a label field gives the block of a value.
+  let label: (@Sendable (Root) -> String)?
+
+  /// How a field writes its value into the content of a body.
+  typealias Encode =
+    @Sendable (Root, inout HCLTyped.ContentEncoder) throws(HCLEncodingError) -> Void
+
   /// The type that the field holds and decodes as an ``HCLDecodable``,
   /// and whether the release of the field releases its values without
   /// recursion. Decoding uses it to find a type that contains itself.
@@ -50,13 +62,16 @@ public struct HCLTypedField<Root, Mode: HCLFieldMode>: Sendable {
   init(
     kind: Kind, keyPath: any PartialKeyPath<Root> & Sendable,
     action: Action, absent: (@Sendable (HCLRange) -> Any)?,
-    blockType: (any HCLDecodable.Type)? = nil, nested: Nested? = nil
+    blockType: (any HCLDecodable.Type)? = nil, encode: Encode? = nil,
+    label: (@Sendable (Root) -> String)? = nil, nested: Nested? = nil
   ) {
     self.kind = kind
     self.keyPath = keyPath
     self.action = action
     self.absent = absent
     self.blockType = blockType
+    self.encode = encode
+    self.label = label
     self.nested = nested
   }
 

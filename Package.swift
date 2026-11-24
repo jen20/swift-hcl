@@ -69,7 +69,7 @@ let package = Package(
     .testTarget(
       name: "HCLMacrosTests",
       dependencies: [
-        "HCLMacros", "HCL", "Cty",
+        "HCLMacros", "HCL", "HCLWrite", "Cty",
       ]),
     .testTarget(
       name: "HCLMacrosPluginTests",

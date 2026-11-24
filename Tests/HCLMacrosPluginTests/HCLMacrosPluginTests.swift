@@ -15,7 +15,8 @@ private let fieldMacros = [
 
 private let macroSpecs: [String: MacroSpec] =
   [
-    "HCLDecodable": MacroSpec(type: HCLDecodableMacro.self, conformances: ["HCLDecodable"])
+    "HCLDecodable": MacroSpec(type: HCLDecodableMacro.self, conformances: ["HCLDecodable"]),
+    "HCLCodable": MacroSpec(type: HCLCodableMacro.self, conformances: ["HCLCodable"]),
   ]
   .merging(fieldMacros.map { ($0, MacroSpec(type: HCLFieldMacro.self)) }) { $1 }
 
@@ -214,6 +215,42 @@ private func assertExpansion(
         }
       }
       """)
+  }
+
+  /// `@HCLCodable` writes the same members, with fields that also encode.
+  @Test func codable() {
+    assertExpansion(
+      """
+      @HCLCodable
+      struct Listener {
+        @HCLAttribute let port: Int
+      }
+      """,
+      """
+      struct Listener {
+        let port: Int
+      }
+
+      extension Listener: HCL.HCLCodable {
+        static var hclFields: [HCL.HCLCodableField<Self>] {
+          [
+            .attribute("port", \\.port),
+          ]
+        }
+
+        init(from fields: HCL.HCLDecodedFields<Self>) {
+          self.port = fields[\\.port]
+        }
+      }
+      """)
+  }
+
+  @Test func codableOnlyStruct() {
+    assertExpansion(
+      "@HCLCodable enum Thing {}", "enum Thing {}",
+      diagnostics: [
+        DiagnosticSpec(message: "@HCLCodable applies only to a struct", line: 1, column: 1)
+      ])
   }
 
   @Test func onlyStruct() {

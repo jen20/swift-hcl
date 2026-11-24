@@ -136,6 +136,13 @@ extension HCLBlockList: Hashable where Element: Hashable {
   }
 }
 
+extension HCLBlockList: Encodable where Element: Encodable {
+  /// Encodes the elements as an array.
+  public func encode(to encoder: any Encoder) throws {
+    try elements.encode(to: encoder)
+  }
+}
+
 extension HCLBlockList: Decodable where Element: Decodable {
   /// Decodes the elements from an array.
   public init(from decoder: any Decoder) throws {

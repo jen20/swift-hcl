@@ -87,3 +87,15 @@ func trimSpace(_ string: String) -> String {
   let end = string.lastIndex(where: { !isSpace($0) })!
   return String(string[start...end])
 }
+
+extension HCLEncodingError {
+  /// The name of the case of the reason.
+  var reasonName: String {
+    switch reason {
+    case .duplicateName: "duplicateName"
+    case .invalidAttributeName: "invalidAttributeName"
+    case .invalidBlockTypeName: "invalidBlockTypeName"
+    case .invalidValue: "invalidValue"
+    }
+  }
+}

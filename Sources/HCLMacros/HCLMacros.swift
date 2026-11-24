@@ -35,6 +35,22 @@ import HCL
 public macro HCLDecodable() =
   #externalMacro(module: "HCLMacrosPlugin", type: "HCLDecodableMacro")
 
+/// Generates `HCLCodable` conformance for a struct, which both decodes and
+/// encodes. It writes the same members as `@HCLDecodable`, with a list of
+/// `HCLCodableField` values. So the value of each attribute must be
+/// `Encodable` as well as `Decodable`, and the type of each block must be
+/// `HCLCodable`, or the struct does not compile.
+///
+/// ```swift
+/// @HCLCodable
+/// struct Listener {
+///   @HCLAttribute let port: Int
+/// }
+/// ```
+@attached(extension, conformances: HCLCodable, names: named(hclFields), named(init(from:)))
+public macro HCLCodable() =
+  #externalMacro(module: "HCLMacrosPlugin", type: "HCLCodableMacro")
+
 /// Decodes an attribute with the name of the property.
 ///
 /// The attribute is required, unless the property is an optional or has a

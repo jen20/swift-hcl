@@ -138,6 +138,13 @@ private func levels(of tree: SafeTree) -> Int {
     #expect(list.description == "[10, 2]")
   }
 
+  @Test func codable() throws {
+    let list: HCLBlockList<String> = ["a", "b"]
+    let data = try JSONEncoder().encode(list)
+    #expect(String(decoding: data, as: UTF8.self) == #"["a","b"]"#)
+    #expect(try JSONDecoder().decode(HCLBlockList<String>.self, from: data) == list)
+  }
+
   /// A list nested 100,000 levels deep releases on a 512 KiB stack.
   @Test func deepReleaseOnASmallStack() async {
     let depth = 100_000
@@ -227,4 +234,5 @@ private func levels(of tree: SafeTree) -> Int {
     #expect(!HCLTyped.containsItselfRecursively(MixedB.self))
     #expect(!HCLTyped.containsItselfRecursively(Flat.self))
   }
+
 }

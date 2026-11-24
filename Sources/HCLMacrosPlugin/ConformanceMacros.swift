@@ -26,7 +26,25 @@ public struct HCLDecodableMacro: ExtensionMacro {
   }
 }
 
-/// The expansion of a conformance macro.
+/// Writes the `HCLCodable` conformance of a struct. It is the same as that
+/// of `HCLDecodableMacro`, with fields that also encode.
+public struct HCLCodableMacro: ExtensionMacro {
+  /// Writes the extension with `hclFields` and, if needed, `init(from:)`.
+  public static func expansion(
+    of node: AttributeSyntax,
+    attachedTo declaration: some DeclGroupSyntax,
+    providingExtensionsOf type: some TypeSyntaxProtocol,
+    conformingTo protocols: [TypeSyntax],
+    in context: some MacroExpansionContext
+  ) throws -> [ExtensionDeclSyntax] {
+    let conformance = Conformance(macro: "HCLCodable", fieldType: "HCL.HCLCodableField<Self>")
+    return try conformance.expand(
+      node, on: declaration, type: type, isWritten: !protocols.isEmpty, in: context)
+  }
+}
+
+/// The expansion of the conformance macros, which write the same members
+/// for different protocols.
 private struct Conformance {
   /// The name of the macro, which is also the name of the protocol.
   let macro: String
