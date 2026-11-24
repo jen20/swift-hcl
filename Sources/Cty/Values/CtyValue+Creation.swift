@@ -174,6 +174,19 @@ extension CtyValue {
     }
   }
 
+  /// The element type of a collection of the values: the type of the
+  /// first value that is not of the dynamic type. If there is no
+  /// such value, the given type, which is found only then.
+  ///
+  /// The element types of a collection built from data come from its
+  /// elements, as a type such as `list(dynamic)` asks for any
+  /// one element type.
+  static func elementType(
+    of values: some Sequence<CtyValue>, otherwise type: @autoclosure () -> CtyType
+  ) -> CtyType {
+    values.first { $0.type != .dynamic }?.type ?? type()
+  }
+
   /// The element type of the values, for a collection of the given kind.
   ///
   /// - Throws: ``CtyError`` if there are no values, or the values have

@@ -54,12 +54,22 @@ import Testing
       "point",
       operations: .init(
         areEqual: { $0 == $1 },
-        hashKey: { "\($0.x),\($0.y)" }))
+        hashKey: { "\($0.x),\($0.y)" },
+        conversionFrom: { type in
+          guard type == .string else { return nil }
+          return { point, _ in .string("\(point.x),\(point.y)") }
+        },
+        conversionTo: { type in
+          guard type == .number else { return nil }
+          return { value, _ in Point(x: value.intValue ?? 0, y: 0) }
+        }))
     let value = points(Point(x: 1, y: 2))
     #expect(value.type == points.type)
     #expect(points.wrappedValue(of: value) == Point(x: 1, y: 2))
     #expect(value == points(Point(x: 1, y: 2)))
     #expect(try CtyValue.set([value, points(Point(x: 1, y: 2))]).elements.count == 1)
+    #expect(try value.converted(to: .string) == "1,2")
+    #expect(try CtyValue.number(7).converted(to: points.type) == points(Point(x: 7, y: 0)))
     #expect(CtyCapsule<Point>("point").type != points.type)
   }
 

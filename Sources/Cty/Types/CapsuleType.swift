@@ -75,6 +75,18 @@ public struct CtyCapsule<Wrapped: Sendable>: Sendable {
     /// which is correct but slow for large sets.
     public var hashKey: (@Sendable (Wrapped) -> String)?
 
+    /// The conversion from a value of this capsule type to the given type,
+    /// for ``CtyConversion``, or `nil` if there is none. The conversion gets
+    /// the wrapped value and the path of the value, for its errors.
+    public var conversionFrom:
+      (@Sendable (CtyType) -> (@Sendable (Wrapped, CtyPath) throws -> CtyValue)?)?
+
+    /// The conversion to this capsule type from a value of the given type,
+    /// for ``CtyConversion``, or `nil` if there is none. The conversion gets
+    /// the value and its path, and gives the value to wrap.
+    public var conversionTo:
+      (@Sendable (CtyType) -> (@Sendable (CtyValue, CtyPath) throws -> Wrapped)?)?
+
     /// The description of a capsule value that wraps the value. If it is
     /// not set, the value prints as the name of the type and the
     /// description of the wrapped value.
@@ -91,12 +103,20 @@ public struct CtyCapsule<Wrapped: Sendable>: Sendable {
       areEqual: (@Sendable (Wrapped, Wrapped) -> Bool)? = nil,
       equality: (@Sendable (Wrapped, Wrapped) -> CtyValue)? = nil,
       hashKey: (@Sendable (Wrapped) -> String)? = nil,
+      conversionFrom: (
+        @Sendable (CtyType) -> (@Sendable (Wrapped, CtyPath) throws -> CtyValue)?
+      )? = nil,
+      conversionTo: (
+        @Sendable (CtyType) -> (@Sendable (CtyValue, CtyPath) throws -> Wrapped)?
+      )? = nil,
       describe: (@Sendable (Wrapped) -> String)? = nil,
       extensionData: (@Sendable (any Hashable & Sendable) -> (any Sendable)?)? = nil
     ) {
       self.areEqual = areEqual
       self.equality = equality
       self.hashKey = hashKey
+      self.conversionFrom = conversionFrom
+      self.conversionTo = conversionTo
       self.describe = describe
       self.extensionData = extensionData
     }
@@ -121,6 +141,18 @@ extension CtyCapsuleOperations {
     }
     if let key = typed.hashKey {
       hashKey = { key(unwrap($0)) }
+    }
+    if let conversion = typed.conversionFrom {
+      conversionFrom = { type in
+        guard let convert = conversion(type) else { return nil }
+        return { try convert(unwrap($0), $1) }
+      }
+    }
+    if let conversion = typed.conversionTo {
+      conversionTo = { type in
+        guard let convert = conversion(type) else { return nil }
+        return { try convert($0, $1) }
+      }
     }
     extensionData = typed.extensionData
   }

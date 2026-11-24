@@ -27,6 +27,18 @@ package struct CtyCapsuleOperations: Sendable {
   /// bucket of a set, which is correct but slow for large sets.
   package var hashKey: (@Sendable (any Sendable) -> String)?
 
+  /// The conversion from a value of this capsule type to the given type,
+  /// for ``CtyConversion``, or `nil` if there is none. The conversion gets
+  /// the encapsulated value and the path of the value, for its errors.
+  package var conversionFrom:
+    (@Sendable (CtyType) -> (@Sendable (any Sendable, CtyPath) throws -> CtyValue)?)?
+
+  /// The conversion to this capsule type from a value of the given type,
+  /// for ``CtyConversion``, or `nil` if there is none. The conversion gets
+  /// the value and its path, and gives the value to encapsulate.
+  package var conversionTo:
+    (@Sendable (CtyType) -> (@Sendable (CtyValue, CtyPath) throws -> any Sendable)?)?
+
   /// The data of an extension of the application for the given key, or
   /// `nil` if it does not know the key.
   ///
@@ -39,12 +51,20 @@ package struct CtyCapsuleOperations: Sendable {
     equals: (@Sendable (any Sendable, any Sendable) -> CtyValue)? = nil,
     rawEquals: (@Sendable (any Sendable, any Sendable) -> Bool)? = nil,
     hashKey: (@Sendable (any Sendable) -> String)? = nil,
+    conversionFrom: (
+      @Sendable (CtyType) -> (@Sendable (any Sendable, CtyPath) throws -> CtyValue)?
+    )? = nil,
+    conversionTo: (
+      @Sendable (CtyType) -> (@Sendable (CtyValue, CtyPath) throws -> any Sendable)?
+    )? = nil,
     extensionData: (@Sendable (any Hashable & Sendable) -> (any Sendable)?)? = nil
   ) {
     self.describe = describe
     self.equals = equals
     self.rawEquals = rawEquals
     self.hashKey = hashKey
+    self.conversionFrom = conversionFrom
+    self.conversionTo = conversionTo
     self.extensionData = extensionData
   }
 
