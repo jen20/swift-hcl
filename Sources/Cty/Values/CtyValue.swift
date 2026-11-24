@@ -13,7 +13,7 @@ public struct CtyValue: Sendable {
   /// The content of a value.
   package enum Storage: Sendable {
     case null
-    case unknown
+    case unknown(Unknown)
     case bool(Bool)
     /// A number. The identity marks the storage of ``CtyValue/zero``,
     /// ``CtyValue/positiveInfinity`` and ``CtyValue/negativeInfinity``,
@@ -46,6 +46,22 @@ public struct CtyValue: Sendable {
   init(type: CtyType, storage: Storage) {
     self.type = type
     self.storage = storage
+  }
+
+  /// Whether the value is ``zero``, ``positiveInfinity`` or
+  /// ``negativeInfinity`` itself, or a copy of it, and the other value is
+  /// the same one. A marked value is not identical.
+  package func isIdentical(to other: CtyValue) -> Bool {
+    guard case .number(_, let identity?) = storage,
+      case .number(_, let otherIdentity?) = other.storage
+    else { return false }
+    return identity == otherIdentity
+  }
+
+  /// Whether the value is ``positiveInfinity`` or ``negativeInfinity``
+  /// itself, or a copy of one of them.
+  package var isIdenticalToAnInfinity: Bool {
+    isIdentical(to: .positiveInfinity) || isIdentical(to: .negativeInfinity)
   }
 
   /// Whether the value is known (that is, not an unknown value).

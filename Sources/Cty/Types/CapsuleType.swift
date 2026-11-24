@@ -59,8 +59,8 @@ public struct CtyCapsule<Wrapped: Sendable>: Sendable {
     /// object.
     public var areEqual: (@Sendable (Wrapped, Wrapped) -> Bool)?
 
-    /// The result of the equality operation of cty for two wrapped values,
-    /// which must be a value of type bool.
+    /// The result of ``CtyValue/isEqual(to:)`` for two wrapped values, which
+    /// must be a value of type bool.
     ///
     /// It gets only values that are known and not null. If it is not set, the
     /// result comes from ``areEqual``. That suits only types that hold no cty

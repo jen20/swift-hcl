@@ -27,6 +27,17 @@ import Testing
       (.true, "true"),
       (.null(.string), "null(string)"),
       (.dynamic, "unknown(any)"),
+      (
+        .unknown(.string).refined { $0.requirePrefix("ab-") },
+        #"unknown(string, prefix "ab-")"#
+      ),
+      (.unknown(.list(.bool)).refinedAsNotNull(), "unknown(list(bool), not null)"),
+      (
+        .unknown(.number).refined {
+          $0.limitNumber(from: .inclusive(.number(1)), to: .exclusive(.number(9)))
+        },
+        "unknown(number, >= 1, < 9)"
+      ),
       (.list([.number(1), .number(2)]), "[1, 2]"),
       (.set([.number(2), .number(1)]), "set([1, 2])"),
       (.map(["b": .true, "a": .false]), #"{"a" = false, "b" = true}"#),

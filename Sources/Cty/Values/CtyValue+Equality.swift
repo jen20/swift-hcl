@@ -36,7 +36,10 @@ private struct RawEquality: PairwiseEquality {
     let a = a.unmarked().value
     let b = b.unmarked().value
     switch (a.storage, b.storage) {
-    case (.unknown, .unknown), (.null, .null):
+    case (.unknown(let x), .unknown(let y)):
+      // The refinements of the two values must match.
+      return .decided(x == y ? .equal : .notEqual)
+    case (.null, .null):
       return .decided(.equal)
     case (.unknown, _), (_, .unknown), (.null, _), (_, .null):
       return .decided(.notEqual)
@@ -69,5 +72,115 @@ extension CtyValue {
     /// The form with an exponent if the exponent is less than -4 or not less
     /// than the number of digits, and else the form without one.
     case general
+  }
+
+  /// Whether the two values have the same type and are equal, as a bool
+  /// value.
+  ///
+  /// Two null values are equal, whatever their types. The result is
+  /// unknown if it depends on unknown values, but the refinements of an
+  /// unknown value can give a known result. The result has the marks of
+  /// both values. If one value is null, only the marks of the values
+  /// themselves count, not the marks of the values in them.
+  ///
+  /// Use `==` to compare the values themselves, unknown values included.
+  public func isEqual(to other: CtyValue) -> CtyValue {
+    if containsMarks || other.containsMarks {
+      let (unmarkedValue, valueMarks) = unmarked(.recursive)
+      let (unmarkedOther, otherMarks) = other.unmarked(.recursive)
+      // If one value is null, only the marks at the top count. The
+      // comparison with a null value does not look at nested values.
+      if (isNull ? 1 : 0) + (other.isNull ? 1 : 0) == 1 {
+        return unmarkedValue.isEqual(to: unmarkedOther).withMarks(
+          unmarked().marks, other.unmarked().marks)
+      }
+      return unmarkedValue.isEqual(to: unmarkedOther).withMarks(valueMarks, otherMarks)
+    }
+
+    let rules = ThreeValuedEquality()
+    if case .compare = rules.visit(self, other) {
+      // The elements of the values have the types that the types of the
+      // values give them, so only the values at the top need these
+      // checks. Nested dynamic values make the result unknown, unless the
+      // types can never conform.
+      if !hasWhollyKnownType || !other.hasWhollyKnownType {
+        if !type.conformanceErrors(to: other.type).isEmpty
+          && !other.type.conformanceErrors(to: type).isEmpty
+        {
+          return .false
+        }
+        return CtyValue.unknown(.bool).refinedAsNotNull()
+      }
+      if type != other.type { return .false }
+    }
+
+    switch CtyValue.walkPairs(self, other, by: rules) {
+    case .equal: return .true
+    case .notEqual: return .false
+    case .unknown: return CtyValue.unknown(.bool).refinedAsNotNull()
+    }
+  }
+
+  /// Whether the two values are not equal: ``isEqual(to:)``, then
+  /// ``not()``.
+  public func isNotEqual(to other: CtyValue) -> CtyValue {
+    isEqual(to: other).not()
+  }
+}
+
+/// The rules of ``CtyValue/isEqual(to:)`` for two unmarked values: the
+/// result is unknown if it depends on unknown values, and nulls of any
+/// types are equal.
+///
+/// The walk visits values whose types are equal, except at the top, where
+/// `equals` checks the types itself.
+private struct ThreeValuedEquality: PairwiseEquality {
+  var capsules: CapsuleEquality { .full }
+  var sets: SetEquality { .byMembership }
+
+  func visit(_ a: CtyValue, _ b: CtyValue) -> PairVisit {
+    // Some easy cases with comparisons to null.
+    if a.isNull && !b.canBeNull { return .decided(.notEqual) }
+    if b.isNull && !a.canBeNull { return .decided(.notEqual) }
+    // The range of an unknown value can rule out a known value.
+    if a.isKnown && !b.isKnown {
+      let ok = b.range.includes(a)
+      if ok.isKnown && !ok.boolValue { return .decided(.notEqual) }
+    } else if b.isKnown && !a.isKnown {
+      let ok = a.range.includes(b)
+      if ok.isKnown && !ok.boolValue { return .decided(.notEqual) }
+    }
+
+    // An unknown value that is not refined as not null can become null,
+    // and nulls of any types are equal, so unknown values come first.
+    switch (a.isKnown, b.isKnown) {
+    case (false, false):
+      return .decided(.unknown)
+    case (true, false):
+      // A null value waits for the unknown value. An unknown value of a
+      // dynamic type compares as unknown. Otherwise, values of different
+      // types are never equal.
+      if a.isNull || b.type.hasDynamicTypes { return .decided(.unknown) }
+      return .decided(a.type != b.type ? .notEqual : .unknown)
+    case (false, true):
+      if b.isNull || a.type.hasDynamicTypes { return .decided(.unknown) }
+      return .decided(b.type != a.type ? .notEqual : .unknown)
+    case (true, true):
+      break
+    }
+
+    // Nulls are equal, whatever their types.
+    if a.isNull && b.isNull { return .decided(.equal) }
+    if a.isNull || b.isNull { return .decided(.notEqual) }
+    return .compare(a, b)
+  }
+
+  /// The first pair that is not equal decides the result.
+  func combine(_ soFar: PairEquality, _ next: PairEquality) -> PairEquality {
+    soFar == .equal ? next : soFar
+  }
+
+  func isSettled(_ result: PairEquality) -> Bool {
+    result != .equal
   }
 }

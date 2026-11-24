@@ -20,8 +20,11 @@ package func goText(_ value: CtyValue) -> String {
   if value == .dynamic { return "cty.DynamicVal" }
 
   switch value.storage {
-  case .unknown:
-    return "cty.UnknownVal(\(goText(type)))"
+  case .unknown(let unknown):
+    let calls = unknown.refinement.map(goText)
+    let suffix =
+      calls == ".NotNull()" ? ".RefineNotNull()" : calls.map { ".Refine()\($0).NewValue()" }
+    return "cty.UnknownVal(\(goText(type)))\(suffix ?? "")"
   case .bool(let bool):
     return bool ? "cty.True" : "cty.False"
   case .number(let number, _):
@@ -100,6 +103,33 @@ package func goText(_ step: CtyPathStep) -> String {
   case .index(let key): "cty.IndexStep{Key:\(goText(key))}"
   case .attribute(let name): "cty.GetAttrStep{Name:\(quoteString(name))}"
   }
+}
+
+/// The Go calls that make the refinements, such as `.NotNull()`.
+private func goText(_ refinement: Refinement) -> String {
+  var text =
+    switch refinement.isNull {
+    case .false: ".NotNull()"
+    case .true: ".Null()"
+    case .unknown: ""
+    }
+  switch refinement.kind {
+  case .nullable:
+    break
+  case .string(let prefix):
+    if !prefix.isEmpty { text += ".StringPrefixFull(\(quoteString(prefix)))" }
+  case .number(let bounds):
+    if let min = bounds.min, !min.isIdentical(to: .negativeInfinity) {
+      text += ".NumberLowerBound(\(goText(min)), \(bounds.minInclusive))"
+    }
+    if let max = bounds.max, !max.isIdentical(to: .positiveInfinity) {
+      text += ".NumberUpperBound(\(goText(max)), \(bounds.maxInclusive))"
+    }
+  case .collection(let minLength, let maxLength):
+    if minLength != 0 { text += ".CollectionLengthLowerBound(\(minLength))" }
+    if maxLength != Int.max { text += ".CollectionLengthUpperBound(\(maxLength))" }
+  }
+  return text
 }
 
 /// The message of the error, without the path or the argument that it is

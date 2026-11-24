@@ -107,7 +107,7 @@ extension CtyValue: CustomStringConvertible, CustomDebugStringConvertible {
   ///
   /// The text is for messages and logs, and it can change in a later
   /// version. A null value prints as `null(string)`, and an unknown value as
-  /// `unknown(string)`. The marks come after the value
+  /// `unknown(string)` with its refinements. The marks come after the value
   /// that has them. A capsule value prints as the
   /// ``CtyCapsule/Operations/describe`` of its type says.
   ///
@@ -135,8 +135,9 @@ extension CtyValue: CustomStringConvertible, CustomDebugStringConvertible {
     switch storage {
     case .null:
       writer.write("null(\(type))")
-    case .unknown:
-      writer.write("unknown(\(type))")
+    case .unknown(let unknown):
+      let refinements = unknown.refinement.map(\.descriptions) ?? []
+      writer.write("unknown(\(([type.description] + refinements).joined(separator: ", ")))")
     case .bool(let bool):
       writer.write(bool ? "true" : "false")
     case .number:
@@ -162,6 +163,35 @@ extension CtyValue: CustomStringConvertible, CustomDebugStringConvertible {
         writer.push("[", elements.map { [.item($0.value)] }, separator: ", ", "]")
       }
     }
+  }
+}
+
+extension Refinement {
+  /// Each refinement as short text, such as `not null`.
+  fileprivate var descriptions: [String] {
+    var result: [String] = []
+    switch isNull {
+    case .false: result.append("not null")
+    case .true: result.append("null")
+    case .unknown: break
+    }
+    switch kind {
+    case .nullable:
+      break
+    case .string(let prefix):
+      if !prefix.isEmpty { result.append("prefix \(quoteString(prefix))") }
+    case .number(let bounds):
+      if let min = bounds.min, !min.isIdentical(to: .negativeInfinity) {
+        result.append("\(bounds.minInclusive ? ">=" : ">") \(min)")
+      }
+      if let max = bounds.max, !max.isIdentical(to: .positiveInfinity) {
+        result.append("\(bounds.maxInclusive ? "<=" : "<") \(max)")
+      }
+    case .collection(let minLength, let maxLength):
+      if minLength != 0 { result.append("length >= \(minLength)") }
+      if maxLength != Int.max { result.append("length <= \(maxLength)") }
+    }
+    return result
   }
 }
 

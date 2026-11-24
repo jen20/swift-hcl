@@ -30,6 +30,8 @@ private final class IntBox: Sendable {
 
       #expect(v.description == "test.WithOpsVal(0)")
       #expect(ty.description == "with ops")
+      #expect(v.isEqual(to: v2) == .true)
+      #expect(v.isEqual(to: v3) == .false)
       #expect(v == v2)
       #expect(v != v3)
     }
@@ -40,6 +42,7 @@ private final class IntBox: Sendable {
 
       #expect(ty.description == "without ops")
       #expect(v.description.hasPrefix("without ops("))
+      #expect(v.isEqual(to: v2) == .false)
       #expect(v != v2)
       #expect(v == .capsule(ty, i))
     }

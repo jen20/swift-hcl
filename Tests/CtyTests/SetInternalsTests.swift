@@ -227,10 +227,10 @@ private final class Encapsulated: Sendable {
     #expect(CtyValue.unknown(.list(.string)).hasWhollyKnownType)
     #expect(
       try CtyValue.set([.unknown(.string), .string("a")]).contains(.string("b"))
-        == .unknown(.bool))
+        == .unknown(.bool).refinedAsNotNull())
     #expect(try CtyValue.set([.unknown(.string), .string("a")]).contains(.string("a")) == .true)
     #expect(
-      CtyValue.unknown(.set(.string)).contains(.string("a")) == .unknown(.bool))
+      CtyValue.unknown(.set(.string)).contains(.string("a")) == .unknown(.bool).refinedAsNotNull())
     #expect(CtyValue.unknown(.tuple([.string])).elementCount == 1)
   }
 }

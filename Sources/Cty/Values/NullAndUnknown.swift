@@ -22,6 +22,18 @@ extension CtyType {
 }
 
 extension CtyValue {
+  /// The content of an unknown value: what is known about the value that
+  /// it stands for.
+  package struct Unknown: Sendable, Equatable {
+    /// The facts that limit the content of the value, or `nil` if there
+    /// are none.
+    package var refinement: Refinement?
+
+    /// An unknown value about which nothing is known. Every unknown value
+    /// starts as one.
+    static let totally = Unknown(refinement: nil)
+  }
+
   /// An unknown value of the given type: a placeholder for a value that is
   /// not yet known.
   ///
@@ -29,7 +41,7 @@ extension CtyValue {
   /// for partial evaluation. An operation on an unknown value gives an
   /// unknown result.
   public static func unknown(_ type: CtyType) -> CtyValue {
-    CtyValue(type: type, storage: .unknown)
+    CtyValue(type: type, storage: .unknown(.totally))
   }
 
   /// The unknown value of the dynamic type, its only valid value.

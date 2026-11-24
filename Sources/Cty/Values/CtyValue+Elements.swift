@@ -97,7 +97,7 @@ extension CtyValue {
   /// Whether the set has an element equal to the given value, as a bool
   /// value.
   ///
-  /// The result is unknown if the set or the element is
+  /// The result is unknown, but not null, if the set or the element is
   /// unknown, or if the set has unknown elements and no element equals the
   /// value. A value of another type than the element type is never in the
   /// set. The result has the marks of the set and of the value.
@@ -109,7 +109,7 @@ extension CtyValue {
       let (element, elementMarks) = element.unmarked()
       return set.contains(element).withMarks(setMarks, elementMarks)
     }
-    let unknownResult = CtyValue.unknown(.bool)
+    let unknownResult = CtyValue.unknown(.bool).refinedAsNotNull()
     precondition(!isNull, "a null set has no elements")
     if !isKnown { return unknownResult }
     if element.type != .dynamic, let elementType = type.setElementType,
@@ -130,5 +130,51 @@ extension CtyValue {
       preconditionFailure("not a set type")
     }
     return set.contains(element.storage) ? .true : noMatchResult
+  }
+
+  /// The number of elements of a collection or a structure, as a number
+  /// value.
+  ///
+  /// The length of a tuple comes from its type, so it is known even if the
+  /// value is not. For an unknown collection, the result is an unknown
+  /// number in the range of the length. Unknown elements of a set can turn
+  /// out to equal other elements, so a set with more than one element and
+  /// unknown elements gives an unknown number from 1 to the count. The
+  /// result has the marks of the value. Use the string functions for the
+  /// length of a string.
+  ///
+  /// - Precondition: The value is a collection or a tuple, and is not
+  ///   null.
+  public var length: CtyValue {
+    if isMarked {
+      let (value, marks) = unmarked()
+      return value.length.withMarks(marks)
+    }
+    if type.isTupleType {
+      // A tuple has a length even if the value is not known.
+      return .number(type.length)
+    }
+    if !isKnown {
+      // The range of the collection bounds the length.
+      let range = self.range
+      return CtyValue.unknown(.number).refined {
+        $0.excludeNull()
+        $0.limitNumber(
+          from: .inclusive(.number(range.minimumLength)),
+          to: .inclusive(.number(range.maximumLength ?? Int.max)))
+      }
+    }
+    if type.isSetType {
+      // Unknown elements can turn out to equal other elements, so the
+      // count of a set with unknown elements is only a bound. One
+      // element has nothing to merge with.
+      let storeLength = elementCount
+      if storeLength == 1 || isWhollyKnown { return .number(storeLength) }
+      return CtyValue.unknown(.number).refined {
+        $0.excludeNull()
+        $0.limitNumber(from: .inclusive(.number(1)), to: .inclusive(.number(storeLength)))
+      }
+    }
+    return .number(elementCount)
   }
 }
