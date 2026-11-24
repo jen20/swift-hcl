@@ -61,11 +61,15 @@ final class CapsuleTypeNode: Sendable {
   let operations: CtyCapsuleOperations?
   /// Whether a value is of the native type.
   let isNative: @Sendable (any Sendable) -> Bool
+  /// The value as the native type, or `nil` if it is of another type.
+  /// The Codable bridge and the JSON decoding of a capsule value use it.
+  let asNative: @Sendable (Any) -> (any Sendable)?
 
   init<Native: Sendable>(name: String, nativeType: Native.Type, operations: CtyCapsuleOperations?) {
     self.name = name
     self.nativeType = nativeType
     self.operations = operations
     self.isNative = { $0 is Native }
+    self.asNative = { $0 as? Native }
   }
 }
