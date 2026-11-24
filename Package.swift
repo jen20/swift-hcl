@@ -36,6 +36,6 @@ let package = Package(
     .testTarget(name: "CtyStdlibTests", dependencies: ["CtyStdlib", "Cty", "TestSupport"]),
     .testTarget(
       name: "HCLTests",
-      dependencies: ["HCL", "Cty", "TestSupport"]),
+      dependencies: ["HCL", "Cty", "CtyStdlib", "TestSupport"]),
   ]
 )

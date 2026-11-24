@@ -199,7 +199,8 @@ public struct HCLDiagnostics: Error, Sendable, CustomStringConvertible,
   }
 }
 
-/// Details of a diagnostic for a program to read.
+/// Details of a diagnostic for a program to read, such as
+/// ``HCLSyntax/FunctionCallFailure``.
 ///
 /// An application can define its own details, and put them in the
 /// diagnostics that it makes.
@@ -217,6 +218,12 @@ extension HCLDiagnostic {
   /// The details of the given type: the ``extra`` value itself, or a value
   /// that it wraps, directly or through other wrappers. It is `nil` if there
   /// is no such value.
+  ///
+  /// ```swift
+  /// if let unknown = diagnostic.extra(as: HCLSyntax.UnknownFunction.self) {
+  ///   print("no function has the name", unknown.name)
+  /// }
+  /// ```
   ///
   /// The type can be a protocol, so that code that makes diagnostics can
   /// give different values for the same purpose.

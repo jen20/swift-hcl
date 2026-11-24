@@ -1,0 +1,24 @@
+import Cty
+import HCL
+import Testing
+
+@Suite struct StringSourceTests {
+  @Test("Each parser reads source from a string")
+  func stringSources() throws {
+    let file = try HCLSyntax.parseConfiguration("a = 1", filename: "a.hcl").get()
+    #expect(file.bytes == Array("a = 1".utf8))
+    #expect(
+      try HCLSyntax.parseExpression("1 + 1", filename: "a.hcl").get().evaluate().get() == 2)
+    #expect(
+      try HCLSyntax.parseTemplate("a ${1}", filename: "a.hcl").get().evaluate().get() == "a 1")
+    #expect(HCLSyntax.parseAbsoluteTraversal("a.b", filename: "").value?.rootName == "a")
+    #expect(
+      HCLSyntax.parseAbsoluteTraversalPattern("a[*]", filename: "").value?.isPattern == true)
+  }
+
+  @Test("Only a literal token has a decoded string")
+  func decodedString() {
+    let tokens = HCLSyntax.lexConfiguration(Array(#""a\tb""#.utf8), filename: "").value
+    #expect(tokens.map { $0.decodedString?.value } == [nil, "a\tb", nil, nil])
+  }
+}

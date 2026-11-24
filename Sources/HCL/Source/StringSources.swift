@@ -1,0 +1,80 @@
+// The entry points of the parsers for source in a string.
+
+extension HCLSyntax {
+  /// Parses the source as a whole configuration file.
+  ///
+  /// It is like the function that takes the bytes of the source.
+  ///
+  /// - Parameters:
+  ///   - source: The source code.
+  ///   - filename: The name of the file, for the ranges of the diagnostics.
+  ///   - start: The position of the first byte. Give one if the source is a
+  ///     part of a larger file.
+  public static func parseConfiguration(
+    _ source: String, filename: String, start: HCLPosition = .initial
+  ) -> HCLResult<HCLFile> {
+    parseConfiguration(Array(source.utf8), filename: filename, start: start)
+  }
+
+  /// Parses the source as one expression.
+  ///
+  /// It is like the function that takes the bytes of the source.
+  ///
+  /// - Parameters:
+  ///   - source: The source code.
+  ///   - filename: The name of the file, for the ranges of the diagnostics.
+  ///   - start: The position of the first byte. Give one if the source is a
+  ///     part of a larger file.
+  public static func parseExpression(
+    _ source: String, filename: String, start: HCLPosition = .initial
+  ) -> HCLResult<any Expression> {
+    parseExpression(Array(source.utf8), filename: filename, start: start)
+  }
+
+  /// Parses the source as a standalone template, such as the contents of
+  /// a template file.
+  ///
+  /// It is like the function that takes the bytes of the source.
+  ///
+  /// - Parameters:
+  ///   - source: The source code.
+  ///   - filename: The name of the file, for the ranges of the diagnostics.
+  ///   - start: The position of the first byte. Give one if the source is a
+  ///     part of a larger file.
+  public static func parseTemplate(
+    _ source: String, filename: String, start: HCLPosition = .initial
+  ) -> HCLResult<any Expression> {
+    parseTemplate(Array(source.utf8), filename: filename, start: start)
+  }
+
+  /// Parses the source as one absolute traversal, such as `a.b[0]`.
+  ///
+  /// It is like the function that takes the bytes of the source.
+  ///
+  /// - Parameters:
+  ///   - source: The source code.
+  ///   - filename: The name of the file, for the ranges of the diagnostics.
+  ///   - start: The position of the first byte. Give one if the source is a
+  ///     part of a larger file.
+  public static func parseAbsoluteTraversal(
+    _ source: String, filename: String, start: HCLPosition = .initial
+  ) -> HCLResult<HCLTraversal?> {
+    parseAbsoluteTraversal(Array(source.utf8), filename: filename, start: start)
+  }
+
+  /// Parses the source as one absolute traversal that can have splats, such
+  /// as `a[*].b`.
+  ///
+  /// It is like the function that takes the bytes of the source.
+  ///
+  /// - Parameters:
+  ///   - source: The source code.
+  ///   - filename: The name of the file, for the ranges of the diagnostics.
+  ///   - start: The position of the first byte. Give one if the source is a
+  ///     part of a larger file.
+  public static func parseAbsoluteTraversalPattern(
+    _ source: String, filename: String, start: HCLPosition = .initial
+  ) -> HCLResult<HCLTraversal?> {
+    parseAbsoluteTraversalPattern(Array(source.utf8), filename: filename, start: start)
+  }
+}

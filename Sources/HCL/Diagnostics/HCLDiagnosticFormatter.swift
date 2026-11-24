@@ -147,6 +147,7 @@ public struct HCLDiagnosticTextWriter: Sendable {
     var statements: [String] = []
     var seen = Set<String>()
     for traversal in variables {
+      if context.hidesVariable(traversal.rootName) { continue }
       let (value, diagnostics) = traversal.evaluate(in: context).pair
       if diagnostics.hasErrors {
         // Omit the variable if the evaluation of its traversal fails.

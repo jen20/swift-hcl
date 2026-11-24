@@ -20,6 +20,19 @@ public struct HCLEvaluationContext: Sendable {
 
   private var parentBox: ParentBox?
 
+  /// The values of the anonymous symbols of splat expressions
+  /// in this context. The context holds them, so evaluations in different
+  /// contexts stay apart. A child does not see the values of its parent.
+  var anonymousSymbols: AnonymousSymbolBinding?
+
+  /// Whether the values of the variables of this context lost their marks,
+  /// as the iteration variables over a marked collection do. A diagnostic
+  /// does not show such a value.
+  private var hidesVariables = false
+
+  /// Whether this context or an outer one hides its variables.
+  private var hasHiddenVariables = false
+
   /// A context with the given variables and functions and no parent.
   public init(variables: [String: CtyValue]? = nil, functions: [String: CtyFunction]? = nil) {
     self.variables = variables
@@ -33,7 +46,32 @@ public struct HCLEvaluationContext: Sendable {
   ) -> HCLEvaluationContext {
     var child = HCLEvaluationContext(variables: variables, functions: functions)
     child.parentBox = ParentBox(self)
+    child.hasHiddenVariables = hasHiddenVariables
     return child
+  }
+
+  /// Hides the variables of this context from the text of diagnostics.
+  mutating func hideVariables() {
+    hidesVariables = true
+    hasHiddenVariables = true
+  }
+
+  /// Whether a diagnostic must not show the variable, because its value
+  /// lost its marks.
+  func hidesVariable(_ name: String) -> Bool {
+    guard hasHiddenVariables else { return false }
+    var context: HCLEvaluationContext? = self
+    while let current = context {
+      if current.variables?[name] != nil { return current.hidesVariables }
+      context = current.parent
+    }
+    return false
+  }
+
+  /// Whether the expression uses a variable that a diagnostic must not
+  /// show.
+  func hidesVariable(of expression: any HCLExpression) -> Bool {
+    hasHiddenVariables && expression.variables.contains { hidesVariable($0.rootName) }
   }
 
   /// A child of `parent` with the given variables and functions, or a
@@ -61,5 +99,34 @@ private final class ParentBox: Sendable {
 
   init(_ context: HCLEvaluationContext) {
     self.context = context
+  }
+}
+
+/// The value of an anonymous symbol, and the bindings that were there
+/// before it. Each level of nested splat expressions adds its binding in
+/// constant time.
+final class AnonymousSymbolBinding: Sendable {
+  let symbol: ObjectIdentifier
+  let value: CtyValue
+  let next: AnonymousSymbolBinding?
+
+  init(_ symbol: ObjectIdentifier, _ value: CtyValue, next: AnonymousSymbolBinding?) {
+    self.symbol = symbol
+    self.value = value
+    self.next = next
+  }
+
+  /// The value of the symbol, from the latest binding of it.
+  static func value(
+    of symbol: ObjectIdentifier, in bindings: AnonymousSymbolBinding?
+  ) -> CtyValue? {
+    var binding = bindings
+    while let current = binding {
+      if current.symbol == symbol {
+        return current.value
+      }
+      binding = current.next
+    }
+    return nil
   }
 }
