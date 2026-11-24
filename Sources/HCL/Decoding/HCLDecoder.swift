@@ -4,10 +4,10 @@ import Cty
 ///
 /// ```swift
 /// let decoder = HCLDecoder(context: HCLEvaluationContext(variables: ["env": "production"]))
-/// let service = try decoder.decode(Service.self, from: file.body).get()
+/// let service = try decoder.decode(Service.self, contentsOf: "service.hcl")
 /// ```
 ///
-/// A type that decodes from a body is an ``HCLDecodable`` type, or
+/// A type that decodes from a body or a file is an ``HCLDecodable`` type, or
 /// a dictionary of strings to `Decodable` values for a body that has only
 /// attributes.
 public struct HCLDecoder: Sendable {
@@ -94,4 +94,133 @@ public struct HCLDecoder: Sendable {
     let (value, diagnostics) = HCLTyped.decodedValue(expression, context: context, as: type).pair
     return HCLResult(diagnostics.hasErrors ? nil : value, diagnostics: diagnostics)
   }
+
+  // MARK: Files
+
+  /// Parses source code and decodes it into a value of the type.
+  ///
+  /// - Parameters:
+  ///   - type: The type to decode.
+  ///   - source: The source code, in UTF-8.
+  ///   - filename: The name of the file in diagnostics. Its suffix, in any
+  ///     case, selects the syntax: `.hcl` for the native syntax and `.json`
+  ///     for the JSON syntax.
+  /// - Throws: An ``HCLDecodingError`` if there are errors. Warnings alone
+  ///   are not reported.
+  public func decode<T: HCLDecodable>(
+    _ type: T.Type, from source: [UInt8], filename: String
+  ) throws(HCLDecodingError) -> T {
+    try load {
+      $0.parse(source, filename: filename)
+    } decode: {
+      decode(type, from: $0)
+    }
+  }
+
+  /// Parses source code and decodes it into a value of the type.
+  ///
+  /// - Parameters:
+  ///   - type: The type to decode.
+  ///   - source: The source code.
+  ///   - filename: The name of the file. Its extension selects the syntax.
+  /// - Throws: An ``HCLDecodingError`` with the diagnostics and the files,
+  ///   if there is an error.
+  public func decode<T: HCLDecodable>(
+    _ type: T.Type, from source: String, filename: String
+  ) throws(HCLDecodingError) -> T {
+    try decode(type, from: Array(source.utf8), filename: filename)
+  }
+
+  /// Parses source code and decodes its attributes into a dictionary. The
+  /// source cannot have blocks.
+  ///
+  /// - Parameters:
+  ///   - type: The type to decode.
+  ///   - source: The source code.
+  ///   - filename: The name of the file. Its extension selects the syntax.
+  /// - Throws: An ``HCLDecodingError`` with the diagnostics and the files,
+  ///   if there is an error.
+  public func decode<V: Decodable & SendableMetatype>(
+    _ type: [String: V].Type, from source: [UInt8], filename: String
+  ) throws(HCLDecodingError) -> [String: V] {
+    try load {
+      $0.parse(source, filename: filename)
+    } decode: {
+      decode(type, from: $0)
+    }
+  }
+
+  /// Reads the file at the path and decodes it into a value of the type.
+  ///
+  /// The suffix of the path, in any case, selects the syntax: `.hcl` for
+  /// the native syntax and `.json` for the JSON syntax.
+  ///
+  /// - Throws: An ``HCLDecodingError`` if there are errors. Warnings alone
+  ///   are not reported.
+  public func decode<T: HCLDecodable>(
+    _ type: T.Type, contentsOf path: String
+  ) throws(HCLDecodingError) -> T {
+    try load {
+      $0.parse(contentsOf: path)
+    } decode: {
+      decode(type, from: $0)
+    }
+  }
+
+  /// Reads the file at the path and decodes its attributes into a
+  /// dictionary. The file cannot have blocks.
+  ///
+  /// - Throws: An ``HCLDecodingError`` with the diagnostics and the files,
+  ///   if there is an error.
+  public func decode<V: Decodable & SendableMetatype>(
+    _ type: [String: V].Type, contentsOf path: String
+  ) throws(HCLDecodingError) -> [String: V] {
+    try load {
+      $0.parse(contentsOf: path)
+    } decode: {
+      decode(type, from: $0)
+    }
+  }
+
+  /// Parses a file with a new parser, then decodes its body. It throws
+  /// the diagnostics of the parse if they have errors, else those of the
+  /// decode if they have errors, with the files of the parser.
+  private func load<V>(
+    _ parse: (inout HCLParser) -> HCLResult<HCLFile?>,
+    decode: (any HCLBody) -> HCLResult<V?>
+  ) throws(HCLDecodingError) -> V {
+    var parser = HCLParser()
+    let parsed = parse(&parser)
+    guard let file = parsed.value, !parsed.diagnostics.hasErrors else {
+      throw HCLDecodingError(diagnostics: parsed.diagnostics, files: parser.files)
+    }
+    let decoded = decode(file.body)
+    guard let value = decoded.value, !decoded.diagnostics.hasErrors else {
+      throw HCLDecodingError(diagnostics: decoded.diagnostics, files: parser.files)
+    }
+    return value
+  }
+}
+
+/// The error of an ``HCLDecoder`` that parses and decodes a file.
+///
+/// Give the files to a diagnostic writer, such as
+/// ``HCLDiagnosticTextWriter``, to show each diagnostic with its source
+/// code.
+public struct HCLDecodingError: Error, Sendable, CustomStringConvertible {
+  /// The errors, and the warnings with them.
+  public var diagnostics: HCLDiagnostics
+
+  /// The files that were parsed, by filename. A file that could not be
+  /// read, or whose suffix selects no syntax, is not here.
+  public var files: [String: HCLFile]
+
+  /// An error with the diagnostics and the files that they refer to.
+  public init(diagnostics: HCLDiagnostics, files: [String: HCLFile]) {
+    self.diagnostics = diagnostics
+    self.files = files
+  }
+
+  /// The diagnostics, as text with no source code.
+  public var description: String { diagnostics.description }
 }

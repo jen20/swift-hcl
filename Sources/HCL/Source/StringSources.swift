@@ -111,3 +111,27 @@ extension HCLJSON {
     parseExpression(Array(source.utf8), filename: filename, start: start)
   }
 }
+
+extension HCLParser {
+  /// Parses the source, which is the content of the file with the name.
+  ///
+  /// It is like the method that takes the bytes of the source.
+  ///
+  /// - Parameters:
+  ///   - source: The source code.
+  ///   - filename: The name of the file, for the ranges of the diagnostics.
+  ///   - syntax: The syntax of the source.
+  public mutating func parse(
+    _ source: String, filename: String, as syntax: HCLFileSyntax
+  ) -> HCLResult<HCLFile> {
+    parse(Array(source.utf8), filename: filename, as: syntax)
+  }
+
+  /// Parses the source, which is the content of the file with the name, in
+  /// the syntax that the extension of the filename selects.
+  ///
+  /// It is like the method that takes the bytes of the source.
+  public mutating func parse(_ source: String, filename: String) -> HCLResult<HCLFile?> {
+    parse(Array(source.utf8), filename: filename)
+  }
+}
