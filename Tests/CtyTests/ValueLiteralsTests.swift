@@ -62,6 +62,14 @@ import Testing
     #expect(try CtyValue.set([value, points(Point(x: 1, y: 2))]).elements.count == 1)
     #expect(CtyCapsule<Point>("point").type != points.type)
   }
+
+  @Test func transformReplacesAValueBeforeItGoesIntoIt() throws {
+    let value: CtyValue = ["secret": ["key": "k"], "name": "n"]
+    let got = try value.transformed(
+      entering: { path, value in path == .attribute("secret") ? "hidden" : value },
+      exiting: { _, value in value })
+    #expect(got == ["secret": "hidden", "name": "n"])
+  }
 }
 
 private struct Point: Equatable {

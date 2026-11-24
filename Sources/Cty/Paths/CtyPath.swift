@@ -65,7 +65,7 @@ public struct CtyPath: Hashable, Sendable, RandomAccessCollection, ExpressibleBy
 
   /// Whether the path starts with the steps of the prefix.
   public func hasPrefix(_ prefix: CtyPath) -> Bool {
-    prefix.count <= count && CtyPath(Array(steps[..<prefix.count])) == prefix
+    steps.starts(with: prefix.steps)
   }
 
   /// Whether the paths have the same steps. Keys compare by raw equality.
@@ -88,6 +88,36 @@ public struct CtyPath: Hashable, Sendable, RandomAccessCollection, ExpressibleBy
   mutating func truncate(to count: Int) {
     steps.removeLast(steps.count - count)
   }
+
+  /// The value at the end of the path from the value: each step applied in
+  /// turn to the result of the step before it.
+  ///
+  /// - Throws: An error that names the step that failed, such as
+  ///   `at step 1: not an object type`.
+  public func apply(to value: CtyValue) throws(CtyError) -> CtyValue {
+    var value = value
+    for (index, step) in steps.enumerated() {
+      do {
+        value = try step.apply(to: value)
+      } catch {
+        throw CtyError("at step \(index): \(error.message)")
+      }
+    }
+    return value
+  }
+
+  /// The value at the end of all the steps but the last, and the last
+  /// step. This is for an assignment, where only the place of the last step
+  /// matters, and the value there need not exist. The step is nil for the
+  /// empty path, so the operation applies to the value itself.
+  ///
+  /// - Throws: An error from ``apply(to:)`` for the steps before the last.
+  public func lastStep(of value: CtyValue) throws(CtyError) -> (
+    value: CtyValue, step: CtyPathStep?
+  ) {
+    guard let last = steps.last else { return (value, nil) }
+    return (try CtyPath(Array(steps.dropLast())).apply(to: value), last)
+  }
 }
 
 /// One step of a path, into a collection or a structure.
@@ -99,4 +129,67 @@ public enum CtyPathStep: Hashable, Sendable {
 
   /// Get the attribute of an object with the name.
   case attribute(String)
+
+  /// The value that the step finds in the value.
+  ///
+  /// An index step into a set finds the key itself if the set has it, with
+  /// the marks of the set. If the set could have it, but some elements are
+  /// unknown, the result is an unknown value of the element type.
+  ///
+  /// - Throws: An error if the step does not apply to the value, such as
+  ///   `cannot index a null value`.
+  public func apply(to value: CtyValue) throws(CtyError) -> CtyValue {
+    switch self {
+    case .index(let key):
+      if value.isNull {
+        throw CtyError("cannot index a null value")
+      }
+      let type = value.type
+      if type.isSetType {
+        // A set has no indexes, but a walk gives the element itself as the
+        // key of the step into a set. The marks of a set are on the set
+        // as a whole, so the result takes them all.
+        let (present, marks) = value.contains(key).unmarked()
+        if !present.isKnown {
+          return CtyValue.unknown(type.elementType).withMarks(marks)
+        }
+        if !present.boolValue {
+          throw CtyError("set does not contain the requested element")
+        }
+        return key.withMarks(marks)
+      }
+      switch key.type {
+      case .number:
+        if !(type.isListType || type.isTupleType) {
+          throw CtyError("not a list type")
+        }
+      case .string:
+        if !type.isMapType {
+          throw CtyError("not a map type")
+        }
+      default:
+        throw CtyError("key value not number or string")
+      }
+      // Index puts the marks on the result.
+      let has = value.hasElement(at: key).unmarked().value
+      if !has.isKnown {
+        return .unknown(type.elementType)
+      }
+      if !has.boolValue {
+        throw CtyError("value does not have given index key")
+      }
+      return value.element(at: key)
+    case .attribute(let name):
+      if value.isNull {
+        throw CtyError("cannot access attributes on a null value")
+      }
+      if !value.type.isObjectType {
+        throw CtyError("not an object type")
+      }
+      if !value.type.hasAttribute(name) {
+        throw CtyError("object has no attribute \(quoteString(name))")
+      }
+      return value.attribute(named: name)
+    }
+  }
 }
