@@ -58,6 +58,8 @@ let package = Package(
       name: "HCLExtensionsTests",
       dependencies: ["HCLExtensions", "HCL", "Cty", "CtyStdlib", "HCLTest", "TestSupport"]),
     .testTarget(
+      name: "HCLWriteTests", dependencies: ["HCLWrite", "HCL", "Cty", "CtyStdlib", "TestSupport"]),
+    .testTarget(
       name: "HCLMacrosTests",
       dependencies: [
         "HCLMacros", "HCL", "Cty",
