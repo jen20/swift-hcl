@@ -1,0 +1,131 @@
+# Builds and tests the package on macOS and Linux, and checks Release
+# configurations build.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  STRICT_FLAGS: -Xswiftc -warnings-as-errors
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: macOS (Xcode ${{ matrix.xcode }})
+    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        # Xcode 26.3 has Swift 6.2.4.
+        xcode: ["26.3", "26.6"]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: sudo xcode-select --switch "/Applications/Xcode_${{ matrix.xcode }}.app"
+      - name: Show the Swift version
+        run: swift --version
+      - name: Build
+        run: swift build ${{ env.STRICT_FLAGS }}
+      - name: Test
+        env:
+          SWIFT_BACKTRACE: enable=yes
+        run: swift test ${{ env.STRICT_FLAGS }}
+      - name: Build for release
+        run: swift build ${{ env.STRICT_FLAGS }} -c release
+
+  watchos:
+    name: watchOS (arm64_32)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: sudo xcode-select --switch /Applications/Xcode_26.6.app
+      - name: Build
+        run: >-
+          swift build ${{ env.STRICT_FLAGS }}
+          --triple arm64_32-apple-watchos11.0
+          --sdk "$(xcrun --sdk watchos --show-sdk-path)"
+
+  ios:
+    name: iOS
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: sudo xcode-select --switch /Applications/Xcode_26.6.app
+      - name: Build
+        run: >-
+          xcodebuild build
+          -scheme swift-hcl-Package
+          -destination 'generic/platform=iOS'
+          -derivedDataPath "${RUNNER_TEMP}/ios"
+          CODE_SIGNING_ALLOWED=NO
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-24.04
+    container: swift:6.4.2
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install shellcheck
+        env:
+          SHELLCHECK_VERSION: v0.11.0
+          SHELLCHECK_SHA256: b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl
+          archive="shellcheck-${SHELLCHECK_VERSION}.linux.x86_64.tar.gz"
+          curl -fsSL -o "${RUNNER_TEMP}/${archive}" \
+            "https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/${archive}"
+          echo "${SHELLCHECK_SHA256}  ${RUNNER_TEMP}/${archive}" | sha256sum --check --strict
+          tar -xzf "${RUNNER_TEMP}/${archive}" -C "${RUNNER_TEMP}"
+          install -m 0755 "${RUNNER_TEMP}/shellcheck-${SHELLCHECK_VERSION}/shellcheck" /usr/local/bin/shellcheck
+          swift-format --version
+          shellcheck --version
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "${GITHUB_WORKSPACE}"
+      - name: Run prek
+        uses: j178/prek-action@v3.1.1
+        with:
+          prek-version: "0.5.11"
+
+  linux:
+    name: Linux (Swift ${{ matrix.swift }})
+    runs-on: ubuntu-24.04
+    container:
+      image: swift:${{ matrix.swift }}
+      options: --user 1001
+    strategy:
+      fail-fast: false
+      matrix:
+        swift: ["6.2.4", "6.4.2"]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Show the Swift version
+        run: swift --version
+      - name: Build
+        run: swift build ${{ env.STRICT_FLAGS }}
+      - name: Test
+        run: swift test ${{ env.STRICT_FLAGS }}
+      - name: Build for release
+        run: swift build ${{ env.STRICT_FLAGS }} -c release

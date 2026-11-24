@@ -1,0 +1,45 @@
+swift-hcl is licensed under the Mozilla Public License, version 2.0 (see
+LICENSE). All files in this repository are subject to that license,
+unless this file says otherwise. The files have no license headers.
+
+Parts of swift-hcl are derived from the projects below, under their
+licenses.
+
+HCL (github.com/hashicorp/hcl/v2)
+  Much of swift-hcl is derived from HCL, the Go library that HashiCorp
+  developed.
+
+  Location: Sources/HCL, Sources/HCLWrite, Sources/HCLExtensions,
+            Sources/HCLTest, and the tests of those modules
+  License:  MPL-2.0
+  Source:   https://github.com/hashicorp/hcl (commit 94e232b58b12531a80299e3aa7566f345e17c21b)
+  Copyright IBM Corp. 2014, 2026
+
+cty (github.com/zclconf/go-cty)
+  Location: Sources/Cty, Sources/CtyStdlib, Sources/CtyMessagePack, and the
+            tests of those modules
+  License:  MIT (the notice follows)
+  Source:   https://github.com/zclconf/go-cty (v1.19.0)
+
+  MIT License
+
+  Copyright (c) 2017-2026 Martin Atkins and various other contributors
+
+  Permission is hereby granted, free of charge, to any person obtaining a
+  copy of this software and associated documentation files (the
+  "Software"), to deal in the Software without restriction, including
+  without limitation the rights to use, copy, modify, merge, publish,
+  distribute, sublicense, and/or sell copies of the Software, and to
+  permit persons to whom the Software is furnished to do so, subject to
+  the following conditions:
+
+  The above copyright notice and this permission notice shall be included
+  in all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+  OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+  IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+  CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+  TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+  SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

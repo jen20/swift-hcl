@@ -1,0 +1,56 @@
+# Hooks that run before each commit, managed by prek.
+#
+# `repo = "local"` hooks run tools that must already be on the PATH.
+
+# Files not maintained by hand. SwiftPM generates Package.resolved, so
+# reformatting it would create spurious diffs against SwiftPM's output.
+# Tests/Vendor contains vendored upstream test fixtures whose exact bytes are
+# significant.
+exclude = '''(?x)^(
+    Package\.resolved
+  | Tests/Vendor/.*
+)$'''
+
+[[repos]]
+repo = "builtin"
+hooks = [
+  # Whitespace and line endings.
+  { id = "trailing-whitespace" },
+  { id = "end-of-file-fixer" },
+  { id = "mixed-line-ending", args = ["--fix=lf"] },
+  { id = "fix-byte-order-marker" },
+
+  # Data files that do not parse.
+  { id = "check-json" },
+  { id = "check-yaml" },
+  { id = "check-toml" },
+
+  # Secrets, merge markers and large files.
+  { id = "detect-private-key" },
+  { id = "check-merge-conflict" },
+  { id = "check-added-large-files", args = ["--maxkb=2048"] },
+
+  # Names and links that break on Linux or Windows.
+  { id = "check-case-conflict" },
+  { id = "check-illegal-windows-names" },
+  { id = "check-symlinks" },
+  { id = "destroyed-symlinks" },
+  { id = "check-executables-have-shebangs" },
+  { id = "check-shebang-scripts-are-executable" },
+]
+
+# Swift. swift-format rewrites the staged files, and the commit fails if it
+# changed any. Then it lints the staged files, and a warning fails the commit.
+[[repos]]
+repo = "local"
+hooks = [
+  { id = "swift format", name = "swift format", language = "system", entry = "swift format format --in-place", types = ["swift"] },
+  { id = "swift format-lint", name = "swift format lint", language = "system", entry = "swift format lint --strict", types = ["swift"] },
+]
+
+# Bash scripts.
+[[repos]]
+repo = "local"
+hooks = [
+  { id = "shellcheck", name = "shellcheck", language = "system", entry = "shellcheck", types = ["shell"] },
+]

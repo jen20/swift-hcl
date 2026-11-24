@@ -1,0 +1,6 @@
+/.build/
+/.swiftpm/
+.idea/
+
+# Git worktrees for feature work.
+/.worktrees/

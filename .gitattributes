@@ -1,0 +1,4 @@
+# Test data copied from the Go reference. Git must keep its
+# bytes exactly as the Go repos have them, and GitHub leaves it out of the
+# language stats.
+Tests/Vendor/** -text linguist-vendored
