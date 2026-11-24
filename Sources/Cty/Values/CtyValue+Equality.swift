@@ -1,4 +1,4 @@
-extension CtyValue: Equatable {
+extension CtyValue: Hashable {
   /// Whether the two values have the same type and the same value.
   ///
   /// This is raw equality: two unknown values of the same type are equal,
@@ -8,13 +8,49 @@ extension CtyValue: Equatable {
   /// use.
   public static func == (lhs: CtyValue, rhs: CtyValue) -> Bool {
     guard lhs.type == rhs.type else { return false }
-    switch (lhs.storage, rhs.storage) {
-    case (.null, .null), (.unknown, .unknown): return true
-    case (.bool(let x), .bool(let y)): return x == y
-    case (.number(let x, _), .number(let y, _)): return rawNumberEqual(x, y)
-    case (.string(let x), .string(let y)): return x == y
-    default: return false
+    return walkPairs(lhs, rhs, by: RawEquality()) == .equal
+  }
+
+  /// Hashes the type and the content of the value.
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(type)
+    // Two numbers are equal if they are equal integers, or if their shortest
+    // texts are equal. Equal integers of different precision can have
+    // different shortest texts, so the text of an integer has the digits that
+    // a Double keeps. Adding zero turns -0 into 0, which is equal to it.
+    let bytes = hashBytes { number in
+      number.isInteger ? "\(number.double.value + 0)" : number.text(format: "g")
     }
+    bytes.withUnsafeBytes { hasher.combine(bytes: $0) }
+  }
+}
+
+/// The rules of raw equality: values are equal if they have the same
+/// content, unknown values included.
+private struct RawEquality: PairwiseEquality {
+  var capsules: CapsuleEquality { .raw }
+  var sets: SetEquality { .inOrder }
+
+  func visit(_ a: CtyValue, _ b: CtyValue) -> PairVisit {
+    switch (a.storage, b.storage) {
+    case (.unknown, .unknown), (.null, .null):
+      return .decided(.equal)
+    case (.unknown, _), (_, .unknown), (.null, _), (_, .null):
+      return .decided(.notEqual)
+    case (.compound(let x), .compound(let y)) where x === y:
+      return .decided(.equal)
+    default:
+      return .compare(a, b)
+    }
+  }
+
+  /// The first pair that is not equal decides the result.
+  func combine(_ soFar: PairEquality, _ next: PairEquality) -> PairEquality {
+    soFar == .equal ? next : soFar
+  }
+
+  func isSettled(_ result: PairEquality) -> Bool {
+    result != .equal
   }
 }
 

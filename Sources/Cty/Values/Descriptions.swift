@@ -137,6 +137,24 @@ extension CtyValue: CustomStringConvertible, CustomDebugStringConvertible {
       writer.write(decimalString)
     case .string(let string):
       writer.write(quoteString(string))
+    case .capsule(let box):
+      writer.write(
+        type.capsuleOperations.describe?(box.value) ?? "\(type)(\(String(describing: box.value)))")
+    default:
+      switch type.kind {
+      case .set:
+        writer.push("set([", elements.map { [.item($0.value)] }, separator: ", ", "])")
+      case .map:
+        writer.push(
+          "{", elements.map { [.text(quoteString($0.key.stringValue) + " = "), .item($0.value)] },
+          separator: ", ", "}")
+      case .object:
+        writer.push(
+          "{", elements.map { [.text(nameText($0.key.stringValue) + " = "), .item($0.value)] },
+          separator: ", ", "}")
+      default:
+        writer.push("[", elements.map { [.item($0.value)] }, separator: ", ", "]")
+      }
     }
   }
 }

@@ -32,6 +32,21 @@ public struct CtyCapsule<Wrapped: Sendable>: Sendable {
     type = .capsule(name, Wrapped.self, operations: CtyCapsuleOperations(operations))
   }
 
+  /// A capsule value that wraps the Swift value.
+  public func callAsFunction(_ wrapped: Wrapped) -> CtyValue {
+    .capsule(type, wrapped)
+  }
+
+  /// The Swift value that the capsule value wraps, or `nil` if the value is
+  /// of another type, or is null, unknown or marked.
+  ///
+  /// cty treats values as immutable, so treat the wrapped value as immutable
+  /// too.
+  public func wrappedValue(of value: CtyValue) -> Wrapped? {
+    guard value.type == type, case .capsule(let box) = value.storage else { return nil }
+    return box.value as? Wrapped
+  }
+
   /// The operations that a capsule type implements itself.
   ///
   /// Each operation is optional. A capsule type does not support an

@@ -41,3 +41,28 @@ import Testing
     #expect(try CtyValue.number(parsing: "1.00000001") != 1)
   }
 }
+
+@Test func equalValuesHaveEqualHashes() throws {
+  let values: Set<CtyValue> = [
+    .number(0.1), try .number(parsing: "0.1"), "a", try .list(["a"]), .tuple(["a"]),
+    .unknown(.string), .null(.string),
+  ]
+  #expect(values.count == 6)
+  #expect(values.contains(try .list(["a"])))
+}
+
+@Test func equalNumbersOfDifferentPrecisionHaveEqualHashes() throws {
+  for text in ["0.12345678905", "1606938044258990275541962092341162602522202993782792835301376"] {
+    let long = try CtyValue.number(parsing: text)
+    let short = try CtyValue.number(parsing: text, precision: 53)
+    #expect(long == short)
+    #expect(long.hashValue == short.hashValue)
+  }
+}
+
+@Test func negativeZeroHasTheHashOfZero() throws {
+  let negative = try CtyValue.number(parsing: "-0")
+  let zero = try CtyValue.number(parsing: "0")
+  #expect(negative == zero)
+  #expect(negative.hashValue == zero.hashValue)
+}

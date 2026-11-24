@@ -119,4 +119,20 @@ extension CtyValue {
       }
     return numberStorage.text(format: verb, precision: digits)
   }
+
+  /// The value that a capsule value encapsulates, as
+  /// `capsule(_:_:)` got it.
+  ///
+  /// cty treats values as immutable, so treat the encapsulated value as
+  /// immutable too.
+  ///
+  /// - Precondition: The value is a known, non-null, unmarked capsule
+  ///   value.
+  public var encapsulatedValue: any Sendable {
+    precondition(type.isCapsuleType, "not a capsule-typed value")
+    guard case .capsule(let box) = storage else {
+      preconditionFailure(isNull ? "value is null" : "value is unknown")
+    }
+    return box.value
+  }
 }

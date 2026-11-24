@@ -1,7 +1,57 @@
 import Cty
 
-// The text of types as the Go code that makes them, such as `cty.String`. The expected results of the tests come from the Go
+// The text of values and types as the Go code that makes them, such
+// as `cty.StringVal("a")`. The expected results of the tests come from the Go
 // version of cty in this form.
+
+/// The Go code that makes the value.
+package func goText(_ value: CtyValue) -> String {
+  let type = value.type
+  if value.isNull { return "cty.NullVal(\(goText(type)))" }
+  if value == .dynamic { return "cty.DynamicVal" }
+
+  switch value.storage {
+  case .unknown:
+    return "cty.UnknownVal(\(goText(type)))"
+  case .bool(let bool):
+    return bool ? "cty.True" : "cty.False"
+  case .number(let number, _):
+    if number.isInteger {
+      return "cty.NumberIntVal(\(number.text(format: "g")))"
+    }
+    let (double, accuracy) = number.double
+    if accuracy == .exact {
+      return "cty.NumberFloatVal(\(BigNumber.Float(double).text(format: "g")))"
+    }
+    return "cty.MustParseNumberVal(\(quoteString(number.text(format: "f"))))"
+  case .string(let string):
+    return "cty.StringVal(\(quoteString(string)))"
+  case .capsule(let box):
+    return type.capsuleOperations.describe?(box.value)
+      ?? "cty.CapsuleVal(\(goText(type)), \(String(reflecting: box.value)))"
+  default:
+    break
+  }
+
+  let elements = Array(value.elements)
+  let slice = "[]cty.Value{\(elements.map { goText($0.value) }.joined(separator: ", "))}"
+  var map: String {
+    let entries = elements.map { "\(quoteString($0.key.stringValue)):\(goText($0.value))" }
+    return "map[string]cty.Value{\(entries.joined(separator: ", "))}"
+  }
+  switch type.kind {
+  case .set(let element):
+    return elements.isEmpty ? "cty.SetValEmpty(\(goText(element)))" : "cty.SetVal(\(slice))"
+  case .list(let element):
+    return elements.isEmpty ? "cty.ListValEmpty(\(goText(element)))" : "cty.ListVal(\(slice))"
+  case .map(let element):
+    return elements.isEmpty ? "cty.MapValEmpty(\(goText(element)))" : "cty.MapVal(\(map))"
+  case .tuple:
+    return elements.isEmpty ? "cty.EmptyTupleVal" : "cty.TupleVal(\(slice))"
+  default:
+    return elements.isEmpty ? "cty.EmptyObjectVal" : "cty.ObjectVal(\(map))"
+  }
+}
 
 /// The Go code that makes the type.
 package func goText(_ type: CtyType) -> String {

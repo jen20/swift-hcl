@@ -28,3 +28,12 @@ extension CtyValue: ExpressibleByBooleanLiteral {
     self = .bool(value)
   }
 }
+
+extension CtyValue: ExpressibleByDictionaryLiteral {
+  /// A value of an object type, with an attribute for each key.
+  ///
+  /// - Precondition: No two keys are equal.
+  public init(dictionaryLiteral elements: (String, CtyValue)...) {
+    self = .object(Dictionary(uniqueKeysWithValues: elements))
+  }
+}
