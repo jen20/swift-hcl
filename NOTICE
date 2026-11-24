@@ -44,11 +44,14 @@ cty (github.com/zclconf/go-cty)
   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
   SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Go (the Go standard library, src/math/big, src/strconv, src/unicode,
-src/hash/crc32 and src/encoding/json)
-  Location: Sources/Cty/BigNumber, Sources/Cty/Support, Sources/HCL/Support
-  License:  BSD-3-Clause (the notice follows)
-  Source:   https://go.dev (math/big, strconv, unicode, hash/crc32,
+Go (the Go standard library, src/math, src/math/big, src/strconv,
+src/unicode, src/hash/crc32 and src/encoding/json)
+  Location: Sources/Cty/BigNumber, Sources/Cty/Support, Sources/HCL/Support,
+            Sources/CtyStdlib/Support
+  License:  BSD-3-Clause (the notice follows). Go math.Log and math.Exp
+            also carry the Sun Microsystems notice that is in
+            Sources/CtyStdlib/Support/FloatMath.swift.
+  Source:   https://go.dev (math, math/big, strconv, unicode, hash/crc32,
             encoding/json)
 
   Copyright 2009 The Go Authors.
