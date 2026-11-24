@@ -21,6 +21,7 @@ Swift 6.2 or later, on macOS 15, iOS 18, tvOS 18, watchOS 11, visionOS 2, or Lin
 | `HCLWrite`       | Generation, editing, and formatting of native syntax, and typed encoding            |
 | `HCLExtensions`  | HCL extensions: type expressions, dynamic blocks, `try`, user functions, transforms |
 | `HCLTest`        | Test helpers and mock types for HCL                                                 |
+| `HCLMacros`      | Macros that write `HCLDecodable` conformances (depends on `swift-syntax`)           |
 
 ## License
 

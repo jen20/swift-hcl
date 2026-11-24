@@ -1,5 +1,6 @@
 // swift-tools-version: 6.2
 
+import CompilerPluginSupport
 import PackageDescription
 
 let package = Package(
@@ -19,6 +20,10 @@ let package = Package(
     .library(name: "HCLWrite", targets: ["HCLWrite"]),
     .library(name: "HCLExtensions", targets: ["HCLExtensions"]),
     .library(name: "HCLTest", targets: ["HCLTest"]),
+    .library(name: "HCLMacros", targets: ["HCLMacros"]),
+  ],
+  dependencies: [
+    .package(url: "https://github.com/swiftlang/swift-syntax.git", "602.0.0"..<"605.0.0")
   ],
   targets: [
     .target(name: "Cty"),
@@ -28,6 +33,17 @@ let package = Package(
     .target(name: "HCLWrite", dependencies: ["HCL", "Cty"]),
     .target(name: "HCLExtensions", dependencies: ["HCL", "Cty"]),
     .target(name: "HCLTest", dependencies: ["HCL", "Cty"]),
+    .target(name: "HCLMacros", dependencies: ["HCL", "HCLMacrosPlugin"]),
+    .macro(
+      name: "HCLMacrosPlugin",
+      dependencies: [
+        .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
+        .product(name: "SwiftDiagnostics", package: "swift-syntax"),
+        .product(name: "SwiftSyntax", package: "swift-syntax"),
+        .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
+        .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
+      ]
+    ),
 
     .target(name: "TestSupport", dependencies: ["HCL"], path: "Tests/TestSupport"),
     .testTarget(name: "CtyTests", dependencies: ["Cty", "TestSupport"]),
@@ -41,5 +57,19 @@ let package = Package(
     .testTarget(
       name: "HCLExtensionsTests",
       dependencies: ["HCLExtensions", "HCL", "Cty", "CtyStdlib", "HCLTest", "TestSupport"]),
+    .testTarget(
+      name: "HCLMacrosTests",
+      dependencies: [
+        "HCLMacros", "HCL", "Cty",
+      ]),
+    .testTarget(
+      name: "HCLMacrosPluginTests",
+      dependencies: [
+        "HCLMacrosPlugin",
+        .product(name: "SwiftSyntaxMacrosGenericTestSupport", package: "swift-syntax"),
+        .product(name: "SwiftSyntaxMacroExpansion", package: "swift-syntax"),
+        .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
+      ]
+    ),
   ]
 )

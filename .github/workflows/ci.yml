@@ -69,11 +69,15 @@ jobs:
       - name: Select Xcode
         run: sudo xcode-select --switch /Applications/Xcode_26.6.app
       - name: Build
+        # The macros run on the Mac that builds, so the flags skip the
+        # question of whether to trust them.
         run: >-
           xcodebuild build
           -scheme swift-hcl-Package
           -destination 'generic/platform=iOS'
           -derivedDataPath "${RUNNER_TEMP}/ios"
+          -skipMacroValidation
+          -skipPackagePluginValidation
           CODE_SIGNING_ALLOWED=NO
 
   lint:

@@ -41,6 +41,9 @@ package enum HCLTyped {}
 /// Decoding first decodes every field, and collects all the diagnostics.
 /// It calls ``init(from:)`` only if the diagnostics have no errors, so each
 /// field has a value there.
+///
+/// The `@HCLDecodable` macro in the `HCLMacros` module can write
+/// `hclFields` and `init(from:)` from attributes on the properties.
 public protocol HCLDecodable: SendableMetatype {
   /// What the fields of the type can do: ``HCLDecodeOnly`` for a list of
   /// ``HCLField`` values. Swift infers it from ``hclFields``.
