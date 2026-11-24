@@ -13,6 +13,7 @@ extension CtyValue {
   /// - Precondition: The value is known, not null and not marked, and is
   ///   a collection or a structure (see ``canIterateElements``).
   public var elements: Elements {
+    assertUnmarked()
     precondition(isKnown, "an unknown value has no elements")
     precondition(!isNull, "a null value has no elements")
     return Elements(self)
@@ -22,6 +23,7 @@ extension CtyValue {
   /// a list, map, set, tuple or object type. A marked value cannot give
   /// its elements.
   public var canIterateElements: Bool {
+    if isMarked { return false }
     return switch type.storage {
     case .list, .map, .set, .tuple, .object: true
     case .primitive, .dynamic, .capsule: false
@@ -37,6 +39,7 @@ extension CtyValue {
   /// - Precondition: The value is not marked, and is a collection or a
   ///   structure. A collection is known and not null.
   package var elementCount: Int {
+    assertUnmarked()
     if type.isTupleType {
       // A tuple has a length even if the value is not known.
       return type.length
@@ -86,6 +89,7 @@ extension CtyValue {
   ///
   /// - Precondition: The value is a known, non-null, unmarked collection.
   public var setValue: CtyValueSet {
+    assertUnmarked()
     precondition(type.isCollectionType, "not a collection type")
     return CtyValueSet(elementType: type.elementType, values: elements.lazy.map(\.value))
   }
@@ -100,6 +104,11 @@ extension CtyValue {
   ///
   /// - Precondition: The value is a non-null set.
   public func contains(_ element: CtyValue) -> CtyValue {
+    if isMarked || element.isMarked {
+      let (set, setMarks) = unmarked()
+      let (element, elementMarks) = element.unmarked()
+      return set.contains(element).withMarks(setMarks, elementMarks)
+    }
     let unknownResult = CtyValue.unknown(.bool)
     precondition(!isNull, "a null set has no elements")
     if !isKnown { return unknownResult }

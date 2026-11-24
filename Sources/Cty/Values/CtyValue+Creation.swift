@@ -208,7 +208,7 @@ extension CtyValue {
   /// are the given values. There can be no values.
   ///
   /// Each value must be of the element type, or of the dynamic
-  /// type. Unknown values are elements as they are.
+  /// type. Unknown and marked values are elements as they are.
   ///
   /// - Throws: ``CtyError`` if a value is of another type.
   public static func list(of elementType: CtyType, _ elements: [CtyValue]) throws(CtyError)
@@ -267,7 +267,7 @@ extension CtyValue {
   /// are the given values. There can be no values.
   ///
   /// Each value must be of the element type, or of the dynamic
-  /// type. Unknown values are elements as they are. The
+  /// type. Unknown and marked values are elements as they are. The
   /// keys are normalized as strings are.
   ///
   /// - Throws: ``CtyError`` if a value is of another type.
@@ -300,11 +300,16 @@ extension CtyValue {
   /// type takes the element type of the others. Equal values are one
   /// element.
   ///
+  /// The elements of a set cannot have marks. The set takes the marks of
+  /// the values, at any depth, and its elements are the values without
+  /// them.
+  ///
   /// - Throws: ``CtyError`` if there are no values, as they give no
   ///   element type, or if the values have different types. Use
   ///   ``set(of:_:)`` to give the element type.
   public static func set(_ elements: [CtyValue]) throws(CtyError) -> CtyValue {
-    makeSet(try inferredElementType(of: elements, "set"), elements)
+    let (elements, markSets) = unmarkedDeep(elements)
+    return makeSet(try inferredElementType(of: elements, "set"), elements, markSets)
   }
 
   /// A value of a set type with the given element type, whose elements
@@ -314,17 +319,39 @@ extension CtyValue {
   /// type. Unknown values are elements as they are. Equal values
   /// are one element.
   ///
+  /// The elements of a set cannot have marks. The set takes the marks of
+  /// the values, at any depth, and its elements are the values without
+  /// them.
+  ///
   /// - Throws: ``CtyError`` if a value is of another type.
   public static func set(of elementType: CtyType, _ elements: [CtyValue]) throws(CtyError)
     -> CtyValue
   {
     try checkElementTypes(elements, elementType, "set")
-    return makeSet(elementType, elements)
+    let (elements, markSets) = unmarkedDeep(elements)
+    return makeSet(elementType, elements, markSets)
   }
 
-  private static func makeSet(_ elementType: CtyType, _ elements: [CtyValue]) -> CtyValue {
+  private static func makeSet(
+    _ elementType: CtyType, _ elements: [CtyValue], _ markSets: [CtyValueMarks]
+  ) -> CtyValue {
     let set = CtySet.Set(rules: SetRules(type: elementType), values: elements.map(\.storage))
     return CtyValue(type: .set(elementType), storage: .compound(ValueNode(.set(set))))
+      .withMarks(markSets)
+  }
+
+  /// The values without their marks at any depth, and the marks of each
+  /// value that has some.
+  private static func unmarkedDeep(_ values: [CtyValue]) -> (
+    values: [CtyValue], markSets: [CtyValueMarks]
+  ) {
+    var markSets: [CtyValueMarks] = []
+    let values = values.map { value in
+      let (unmarked, marks) = value.unmarked(.recursive)
+      if !marks.isEmpty { markSets.append(marks) }
+      return unmarked
+    }
+    return (values, markSets)
   }
 
   /// A value of a set type, with the values of the value set. Its element

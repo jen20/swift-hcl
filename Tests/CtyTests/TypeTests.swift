@@ -191,5 +191,6 @@ import Testing
     #expect(a.withoutOptionalAttributes() == a)
     #expect(a.friendlyName == "tuple")
     #expect(a.debugDescription.count > depth)
+    #expect(a.conformanceErrors(to: b).isEmpty)
   }
 }

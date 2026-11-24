@@ -11,14 +11,14 @@ extension CtyValue: Hashable {
     return walkPairs(lhs, rhs, by: RawEquality()) == .equal
   }
 
-  /// Hashes the type and the content of the value.
+  /// Hashes the type and the content of the value, without its marks.
   public func hash(into hasher: inout Hasher) {
     hasher.combine(type)
     // Two numbers are equal if they are equal integers, or if their shortest
     // texts are equal. Equal integers of different precision can have
     // different shortest texts, so the text of an integer has the digits that
     // a Double keeps. Adding zero turns -0 into 0, which is equal to it.
-    let bytes = hashBytes { number in
+    let (bytes, _) = hashBytes { number in
       number.isInteger ? "\(number.double.value + 0)" : number.text(format: "g")
     }
     bytes.withUnsafeBytes { hasher.combine(bytes: $0) }
@@ -26,12 +26,15 @@ extension CtyValue: Hashable {
 }
 
 /// The rules of raw equality: values are equal if they have the same
-/// content, unknown values included.
+/// marks and the same content, unknown values included.
 private struct RawEquality: PairwiseEquality {
   var capsules: CapsuleEquality { .raw }
   var sets: SetEquality { .inOrder }
 
   func visit(_ a: CtyValue, _ b: CtyValue) -> PairVisit {
+    guard a.hasSameMarks(as: b) else { return .decided(.notEqual) }
+    let a = a.unmarked().value
+    let b = b.unmarked().value
     switch (a.storage, b.storage) {
     case (.unknown, .unknown), (.null, .null):
       return .decided(.equal)

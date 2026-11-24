@@ -66,9 +66,16 @@ struct SetRules: CtySet.OrderedRules {
 
 extension CtyValue {
   /// The hash of the value in a set. Equal values have the same checksum in
-  /// each run of a program, because it decides the order of some sets.
+  /// each run of a program, because it decides the order of some sets. The
+  /// marks of the value do not change it.
   package var checksum: Int {
     Int(crc32IEEE(setHashBytes))
+  }
+
+  /// The bytes from which a set computes the hash of a value. See
+  /// ``setHashBytesAndMarks``.
+  var setHashBytes: [UInt8] {
+    setHashBytesAndMarks.bytes
   }
 
   /// The bytes from which a set computes the hash of a value. A set uses the
@@ -78,21 +85,26 @@ extension CtyValue {
   /// from all other values of the type, and the separators of compound
   /// values cannot appear in their elements. Values of different types can
   /// give the same bytes.
+  ///
+  /// Marks are not part of the bytes, because equality ignores them. The
+  /// marks of the value and of the values in it come back with the bytes.
+  ///
   /// It walks with a stack on the heap, so it works at any depth.
-  var setHashBytes: [UInt8] {
+  var setHashBytesAndMarks: (bytes: [UInt8], marks: CtyValueMarks) {
     hashBytes { $0.text(format: "g", precision: 10) }
   }
 
-  /// The bytes of ``setHashBytes``, with the given text for each
+  /// The bytes of ``setHashBytesAndMarks``, with the given text for each
   /// number.
   func hashBytes(
     number numberText: (BigNumber.Float) -> String
-  ) -> [UInt8] {
+  ) -> (bytes: [UInt8], marks: CtyValueMarks) {
     enum Task {
       case value(CtyValue)
       case text(String)
     }
     var out: [UInt8] = []
+    var marks = CtyValueMarks()
     var tasks = [Task.value(self)]
     while let task = tasks.popLast() {
       let value: CtyValue
@@ -101,7 +113,9 @@ extension CtyValue {
         out += text.utf8
         continue
       case .value(let next):
-        value = next
+        let (unmarked, valueMarks) = next.unmarked()
+        marks.formUnion(valueMarks)
+        value = unmarked
       }
       if !value.isKnown {
         out += "?".utf8
@@ -130,7 +144,7 @@ extension CtyValue {
           out += "«?»".utf8
         }
         continue
-      case .null, .unknown, .compound:
+      case .null, .unknown, .compound, .marked:
         break
       }
       // The tasks are on a stack, so they are pushed in reverse order.
@@ -163,7 +177,7 @@ extension CtyValue {
         preconditionFailure("unsupported type \(value.type) in set hash")
       }
     }
-    return out
+    return (out, marks)
   }
 }
 
@@ -182,13 +196,14 @@ extension CapsuleBox {
 /// The rules of the equivalence of two values in a set: whether their cty
 /// equality is known and true.
 ///
-/// Unknown values are equivalent to no value, and nulls of any types are
-/// equivalent.
+/// Marked and unknown values are equivalent to no value, and nulls of any
+/// types are equivalent.
 private struct SetEquivalence: PairwiseEquality {
   var capsules: CapsuleEquality { .full }
   var sets: SetEquality { .byMembership }
 
   func visit(_ a: CtyValue, _ b: CtyValue) -> PairVisit {
+    if a.isMarked || b.isMarked { return .decided(.notEqual) }
     // The equality of an unknown value is unknown, or false.
     if !a.isKnown || !b.isKnown { return .decided(.notEqual) }
     // Nulls are equal regardless of type.

@@ -16,6 +16,7 @@ import Testing
     (.null(.number), "number is required, but the value is null"),
     (.unknown(.number), "number is required, but the value is unknown"),
     (.dynamic, "number is required, but the value is unknown"),
+    (CtyValue.number(1).marked("m"), "number is required, but the value has marks"),
   ])
   func wrongContentThrows(value: CtyValue, message: String) {
     #expect(throws: CtyError(message)) { try value.asInt() }
@@ -45,10 +46,11 @@ import Testing
 @Test func equalValuesHaveEqualHashes() throws {
   let values: Set<CtyValue> = [
     .number(0.1), try .number(parsing: "0.1"), "a", try .list(["a"]), .tuple(["a"]),
-    .unknown(.string), .null(.string),
+    .unknown(.string), .null(.string), CtyValue.string("a").marked("m"),
   ]
-  #expect(values.count == 6)
+  #expect(values.count == 7)
   #expect(values.contains(try .list(["a"])))
+  #expect(Set<CtyPath>([.attribute("a"), .index(0), .attribute("a")]).count == 2)
 }
 
 @Test func equalNumbersOfDifferentPrecisionHaveEqualHashes() throws {

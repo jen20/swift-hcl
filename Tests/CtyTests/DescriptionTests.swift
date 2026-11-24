@@ -31,6 +31,7 @@ import Testing
       (.set([.number(2), .number(1)]), "set([1, 2])"),
       (.map(["b": .true, "a": .false]), #"{"a" = false, "b" = true}"#),
       (.object(["port": .number(80), "a b": .tuple([])]), #"{"a b" = [], port = 80}"#),
+      (CtyValue.string("x").marked("secret"), #""x" (marked "secret")"#),
     ])
   func values(value: CtyValue, want: String) {
     #expect(value.description == want)

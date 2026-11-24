@@ -126,6 +126,12 @@ extension CtyValue: CustomStringConvertible, CustomDebugStringConvertible {
 
   /// Writes one level of the value.
   private func write(to writer: inout TextWriter<CtyValue>) {
+    if isMarked {
+      let (value, marks) = unmarked()
+      let names = marks.map { String(reflecting: $0.base) }.sorted()
+      writer.push([.item(value), .text(" (marked \(names.joined(separator: ", ")))")])
+      return
+    }
     switch storage {
     case .null:
       writer.write("null(\(type))")
@@ -155,6 +161,27 @@ extension CtyValue: CustomStringConvertible, CustomDebugStringConvertible {
       default:
         writer.push("[", elements.map { [.item($0.value)] }, separator: ", ", "]")
       }
+    }
+  }
+}
+
+extension CtyPath: CustomStringConvertible, CustomDebugStringConvertible {
+  /// The steps of the path as HCL writes them, such as `.servers[0]["a"]`.
+  /// The empty path prints as an empty string.
+  public var description: String { steps.map(\.description).joined() }
+
+  /// The ``description``, with the name of the Swift type.
+  public var debugDescription: String { "CtyPath(\(description))" }
+}
+
+extension CtyPathStep: CustomStringConvertible {
+  /// The step as HCL writes it: `.name` or `[key]`. The step `[*]` stands
+  /// for any key.
+  public var description: String {
+    switch self {
+    case .index(let key) where !key.isKnown: "[*]"
+    case .index(let key): "[\(key)]"
+    case .attribute(let name): ".\(nameText(name))"
     }
   }
 }

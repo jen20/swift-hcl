@@ -26,6 +26,9 @@ public struct CtyValue: Sendable {
     /// it.
     case compound(ValueNode)
     case capsule(CapsuleBox)
+    /// A value with marks: its storage, which is never marked, and its
+    /// marks, which are never empty.
+    indirect case marked(Storage, CtyValueMarks)
   }
 
   /// The number values that some operations compare by identity, not by value.
@@ -52,7 +55,7 @@ public struct CtyValue: Sendable {
   /// introduces unknown values, it will never encounter them.
   public var isKnown: Bool {
     switch storage {
-    case .unknown: false
+    case .unknown, .marked(.unknown, _): false
     default: true
     }
   }
@@ -64,7 +67,7 @@ public struct CtyValue: Sendable {
   /// so an application that never creates one will never encounter one.
   public var isNull: Bool {
     switch storage {
-    case .null: true
+    case .null, .marked(.null, _): true
     default: false
     }
   }
@@ -73,7 +76,8 @@ public struct CtyValue: Sendable {
   /// every value in it is known, at any depth.
   public var isWhollyKnown: Bool {
     var stack = [self]
-    while let value = stack.popLast() {
+    while let marked = stack.popLast() {
+      let value = marked.unmarked().value
       if !value.isKnown { return false }
       if value.isNull { continue }
       if value.canIterateElements {

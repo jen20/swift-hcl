@@ -33,6 +33,13 @@ import Testing
     #expect(list.elementCount == 2)
   }
 
+  @Test func listKeepsTheMarksOnItsElements() throws {
+    let list = try CtyValue.list(of: .string, [CtyValue.string("a").marked(1)])
+    #expect(!list.isMarked)
+    #expect(list.marks(ofType: Int.self, depth: .recursive) == [1])
+    #expect(try list == .list([CtyValue.string("a").marked(1)]))
+  }
+
   @Test func emptyMapHasTheElementType() throws {
     let map = try CtyValue.map(of: .number, [:])
     #expect(map == .emptyMap(of: .number))
@@ -58,6 +65,12 @@ import Testing
     #expect(map.elementCount == 2)
   }
 
+  @Test func mapKeepsTheMarksOnItsElements() throws {
+    let map = try CtyValue.map(of: .number, ["a": CtyValue.number(1).marked(1)])
+    #expect(!map.isMarked)
+    #expect(try map == .map(["a": CtyValue.number(1).marked(1)]))
+  }
+
   @Test func emptySetHasTheElementType() throws {
     let set = try CtyValue.set(of: .bool, [])
     #expect(set == .emptySet(of: .bool))
@@ -75,11 +88,28 @@ import Testing
     }
   }
 
+  @Test func setOfAMarkedElementOfAnotherTypeThrows() {
+    #expect(throws: CtyError("inconsistent set element types (string then number)")) {
+      try CtyValue.set(of: .string, [CtyValue.number(1).marked(1)])
+    }
+  }
+
   @Test func setTakesUnknownElements() throws {
     let set = try CtyValue.set(of: .string, [.string("a"), .unknown(.string), .dynamic])
     #expect(set.type == .set(.string))
     #expect(set.isKnown)
     #expect(set.isWhollyKnown == false)
+  }
+
+  @Test func setTakesTheMarksOfItsElements() throws {
+    let set = try CtyValue.set(
+      of: .list(.string),
+      [
+        CtyValue.list([.string("a")]).marked(1),
+        .list([CtyValue.string("b").marked(2)]),
+      ])
+    #expect(set.marks == CtyValueMarks(1, 2))
+    #expect(try set.unmarked().value == .set([.list([.string("a")]), .list([.string("b")])]))
   }
 
   @Test func listTakesTheElementTypeOfItsElements() throws {
@@ -120,8 +150,9 @@ import Testing
   }
 
   @Test func setTakesTheElementTypeOfItsElements() throws {
-    let set = try CtyValue.set([.string("a")])
+    let set = try CtyValue.set([CtyValue.string("a").marked(1)])
     #expect(set.type == .set(.string))
+    #expect(set.marks == CtyValueMarks(1))
   }
 
   @Test func setOfNoElementsThrows() {

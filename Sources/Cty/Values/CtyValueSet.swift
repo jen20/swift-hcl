@@ -103,6 +103,9 @@ public struct CtyValueSet: Sendable, Sequence {
   /// is marked. A set cannot hold marked values.
   private func requireElementType(_ value: CtyValue) {
     precondition(
+      !value.isMarked,
+      "cannot store marked value directly in a set (make the set itself unknown instead)")
+    precondition(
       value.type == elementType,
       "a set of \(elementType) cannot hold a \(value.type) value"
     )

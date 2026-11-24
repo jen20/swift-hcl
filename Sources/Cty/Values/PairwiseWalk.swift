@@ -262,6 +262,8 @@ extension CtyValue {
       return .done(x == y ? .equal : .notEqual)
     case (.capsule(let x), .capsule(let y)):
       let result = capsuleEquality(x, y, of: a.type, rules.capsules)
+      // Marked results trigger a precondition failure.
+      result.assertUnmarked()
       if !result.isKnown { return .done(.unknown) }
       return .done(!result.isNull && result.boolValue ? .equal : .notEqual)
     case (.compound(let x), .compound(let y)):

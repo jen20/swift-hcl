@@ -1,11 +1,20 @@
 import Cty
 
-// The text of values and types as the Go code that makes them, such
+// The text of values, types and paths as the Go code that makes them, such
 // as `cty.StringVal("a")`. The expected results of the tests come from the Go
 // version of cty in this form.
 
 /// The Go code that makes the value.
 package func goText(_ value: CtyValue) -> String {
+  if value.isMarked {
+    let (unmarked, marks) = value.unmarked()
+    let bases = marks.map { String(reflecting: $0.base) }
+    let suffix =
+      bases.count == 1
+      ? ".Mark(\(bases[0]))"
+      : ".WithMarks(cty.NewValueMarks(\(bases.joined(separator: ", "))))"
+    return goText(unmarked) + suffix
+  }
   let type = value.type
   if value.isNull { return "cty.NullVal(\(goText(type)))" }
   if value == .dynamic { return "cty.DynamicVal" }
@@ -76,5 +85,28 @@ package func goText(_ type: CtyType) -> String {
     return "cty.ObjectWithOptionalAttrs(\(map), []string{\(optional.joined(separator: ", "))})"
   case .capsule(let capsule):
     return "cty.Capsule(\(quoteString(capsule.name)), \(capsule.nativeType).self)"
+  }
+}
+
+/// The Go code that makes the path.
+package func goText(_ path: CtyPath) -> String {
+  if path.steps.isEmpty { return "cty.Path(nil)" }
+  return "cty.Path{\(path.steps.map(goText).joined(separator: ", "))}"
+}
+
+/// The Go code that makes the step.
+package func goText(_ step: CtyPathStep) -> String {
+  switch step {
+  case .index(let key): "cty.IndexStep{Key:\(goText(key))}"
+  case .attribute(let name): "cty.GetAttrStep{Name:\(quoteString(name))}"
+  }
+}
+
+/// The message of the error, without the path or the argument that it is
+/// about.
+package func errorText(_ error: any Error) -> String {
+  switch error {
+  case let error as CtyPathError: errorText(error.underlying)
+  default: "\(error)"
   }
 }

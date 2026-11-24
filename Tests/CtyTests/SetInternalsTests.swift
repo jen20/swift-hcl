@@ -1,6 +1,6 @@
 import Testing
 
-// Internal declarations used: CtyValue.setHashBytes and
+// Internal declarations used: CtyValue.setHashBytesAndMarks and
 // SetRules, because the tests check them directly.
 @testable import Cty
 
@@ -88,7 +88,31 @@ private final class Encapsulated: Sendable {
 
   @Test("TestSetHashBytes", arguments: hashBytesCases)
   func setHashBytes(name: String, value: CtyValue, want: String) {
-    #expect(String(decoding: value.setHashBytes, as: UTF8.self) == want)
+    let (bytes, marks) = value.setHashBytesAndMarks
+    #expect(String(decoding: bytes, as: UTF8.self) == want)
+    #expect(marks.isEmpty)
+  }
+
+  static let markedHashBytesCases: [(String, CtyValue, String, CtyValueMarks)] = [
+    (
+      #"cty.StringVal("pizza").Mark(1)"#, CtyValue.string("pizza").marked(1), #""pizza""#,
+      CtyValueMarks(1)
+    ),
+    (
+      #"cty.ObjectVal(map[string]cty.Value{"age":cty.NumberIntVal(54).Mark(2), "name":cty.StringVal("ermintrude").Mark(1)})"#,
+      .object([
+        "name": CtyValue.string("ermintrude").marked(1), "age": CtyValue.number(54.0).marked(2),
+      ]),
+      #"<54;"ermintrude";>"#, CtyValueMarks(1, 2)
+    ),
+  ]
+
+  // The marked cases, which also give marks.
+  @Test("TestSetHashBytes", arguments: markedHashBytesCases)
+  func setHashBytesMarked(name: String, value: CtyValue, want: String, wantMarks: CtyValueMarks) {
+    let (bytes, marks) = value.setHashBytesAndMarks
+    #expect(String(decoding: bytes, as: UTF8.self) == want)
+    #expect(marks == wantMarks)
   }
 
   static let orderCases: [(String, CtyValue, CtyValue, Bool)] = try! [

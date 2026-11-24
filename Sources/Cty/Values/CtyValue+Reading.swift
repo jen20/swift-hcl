@@ -66,7 +66,9 @@ extension CtyValue {
   /// Throws if the value does not have content of the primitive type.
   private func requireContent(_ required: CtyType) throws(CtyError) {
     let problem: String? =
-      if type != required {
+      if isMarked {
+        "the value has marks"
+      } else if type != required {
         "the value is \(type == .dynamic ? "unknown" : type.friendlyName)"
       } else if isNull {
         "the value is null"

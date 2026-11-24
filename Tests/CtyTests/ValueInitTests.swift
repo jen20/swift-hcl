@@ -2,6 +2,21 @@ import Cty
 import Testing
 
 @Suite struct ValueInitTests {
+  @Test("TestSetVal")
+  func setVal() throws {
+    let plain = try CtyValue.set([.true])
+    let marked = try CtyValue.set([.true]).marked(1)
+    let deepMarked = try CtyValue.set([CtyValue.true.marked(2), CtyValue.true.marked(3)])
+
+    #expect(plain != marked)
+    #expect(marked != deepMarked)
+    #expect(marked.marks == CtyValueMarks(1))
+    // Both marks 2 and 3 stay, though both mark the value True, and so
+    // the set has one element.
+    #expect(deepMarked.marks == CtyValueMarks(2, 3))
+    #expect(try deepMarked.unmarked().value == .set([.true]))
+  }
+
   static let nestedStructuresCases: [(String, [CtyValue])] = try! [
     ("set", [.set([.number(5)])]),
     ("doubly nested set", [.set([.set([.number(5)])])]),
@@ -60,6 +75,7 @@ import Testing
   static let canSetCases: [([CtyValue], Bool)] = try! [
     // Valid set elements
     ([.string("Hello"), .string("World")], true),
+    ([CtyValue.string("Hello").marked(1), CtyValue.string("World").marked(2)], true),
     ([.number(13), .number(31)], true),
     ([.bool(true), .bool(false)], true),
     (

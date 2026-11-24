@@ -3,6 +3,7 @@ import Foundation
 extension CtyValue {
   /// The content of a known, non-null value of the given type, or a stop.
   private func primitive(_ type: CtyType, _ notType: String) -> Storage {
+    assertUnmarked()
     precondition(self.type == type, notType)
     precondition(!isNull, "value is null")
     precondition(isKnown, "value is unknown")
@@ -129,6 +130,7 @@ extension CtyValue {
   /// - Precondition: The value is a known, non-null, unmarked capsule
   ///   value.
   public var encapsulatedValue: any Sendable {
+    assertUnmarked()
     precondition(type.isCapsuleType, "not a capsule-typed value")
     guard case .capsule(let box) = storage else {
       preconditionFailure(isNull ? "value is null" : "value is unknown")
