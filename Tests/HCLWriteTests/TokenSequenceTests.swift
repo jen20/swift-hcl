@@ -22,8 +22,9 @@ import Testing
 
   @Test("Source can be a string")
   func stringSource() throws {
+    #expect(HCLWrite.format("a=1\nbcd   = 2\n") == "a   = 1\nbcd = 2\n")
     let file = try #require(HCLWrite.parseConfiguration("a=1\n", filename: "a.hcl").value)
-    #expect("\(file)" == "a=1\n")
+    #expect("\(file)" == "a = 1\n")
     let expression = HCLWrite.parseExpression("[1]", filename: "a.hcl").value
     #expect(expression.map { "\($0)" } == "[1]")
   }

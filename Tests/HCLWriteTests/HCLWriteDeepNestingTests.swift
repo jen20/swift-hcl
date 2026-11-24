@@ -11,17 +11,24 @@ private func repeated(_ text: String, _ count: Int = depth) -> String {
 }
 
 /// Parses the source, checks that its tokens print back the same, and gives
-/// the file. The file is released when the caller lets it go.
-private func roundTrip(_ source: String) throws -> HCLWrite.File {
+/// the file. The file is released when the caller lets it go. If the source
+/// is in the canonical layout, it also checks that the formatted file is the
+/// same.
+private func roundTrip(_ source: String, canonical: Bool = true) throws -> HCLWrite.File {
   let file = try mustParseConfig(source)
-  #expect(file.bytes == Array(source.utf8))
+  #expect(file.tokens.bytes == Array(source.utf8))
+  if canonical {
+    #expect(file.bytes == Array(source.utf8))
+  }
   return file
 }
 
 @Suite struct HCLWriteDeepNestingTests {
   @Test func deeplyNestedBlocks() throws {
+    // The canonical layout indents each level by two spaces, which is
+    // 10^10 bytes at this depth, so the source is not canonical.
     let file = try roundTrip(
-      repeated("a {\n") + "x = 1\n" + repeated("}\n"))
+      repeated("a {\n") + "x = 1\n" + repeated("}\n"), canonical: false)
     var body = file.body
     for _ in 0..<depth {
       body = try #require(body.blocks.first).body
@@ -49,8 +56,12 @@ private func roundTrip(_ source: String) throws -> HCLWrite.File {
   }
 
   @Test func manyAttributes() throws {
+    // The formatter aligns the equals signs after the longest name, a99999.
     let file = try roundTrip(
-      (0..<depth).map { "a\($0) = 1\n" }.joined())
+      (0..<depth).map { index in
+        let name = "a\(index)"
+        return name + String(repeating: " ", count: 7 - name.count) + "= 1\n"
+      }.joined())
     #expect(file.body.attributes.count == depth)
   }
 

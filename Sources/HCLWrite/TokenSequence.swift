@@ -73,4 +73,18 @@ extension HCLWrite.TokenSequence: CustomStringConvertible {
 
   /// The source of the tokens as text.
   public var description: String { String(decoding: bytes, as: UTF8.self) }
+
+  /// The number of columns (grapheme clusters) that the tokens take. It has
+  /// no meaning if the tokens have a newline or a single-line comment.
+  public var columns: Int { HCLWrite.columns(of: storage[...]) }
+}
+
+extension HCLWrite {
+  /// The number of columns of some of the tokens of a sequence.
+  static func columns(of tokens: some Sequence<Token>) -> Int {
+    tokens.reduce(0) { columns, token in
+      // A space is always one column.
+      columns + token.spacesBefore + UnicodeUtil.graphemeCount(token.bytes)
+    }
+  }
 }

@@ -2,7 +2,7 @@
 // version can differ from that of Go HCL.
 
 /// Grapheme cluster helpers for columns in source ranges.
-enum UnicodeUtil {
+package enum UnicodeUtil {
   /// The length in bytes of each grapheme cluster in the UTF-8 bytes, in
   /// order.
   ///
@@ -76,7 +76,7 @@ enum UnicodeUtil {
   }
 
   /// The number of grapheme clusters in the UTF-8 bytes.
-  static func graphemeCount(_ bytes: some Collection<UInt8>) -> Int {
+  package static func graphemeCount(_ bytes: some Collection<UInt8>) -> Int {
     graphemeClusterLengths(bytes).count
   }
 }

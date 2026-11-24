@@ -28,8 +28,16 @@ extension HCLWrite {
     }
 
     /// The source of the tokens of the file, with any changes made through
-    /// the tree.
-    public var bytes: [UInt8] { tokens.bytes }
+    /// the tree. A simple formatting pass adjusts the spaces between the
+    /// tokens first.
+    public var bytes: [UInt8] {
+      var tokens = self.tokens
+      HCLWrite.format(&tokens)
+      return tokens.bytes
+    }
+
+    /// The source of the file as text, in the layout of ``bytes``.
+    public override var description: String { String(decoding: bytes, as: UTF8.self) }
 
     override func takeChildren(into stack: inout [AnyObject]) {
       super.takeChildren(into: &stack)

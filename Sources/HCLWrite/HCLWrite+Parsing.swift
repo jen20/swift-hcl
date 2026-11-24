@@ -32,6 +32,25 @@ extension HCLWrite {
     parseExpr(source, filename: filename, start: start)
   }
 
+  /// Changes the spaces in the source to the canonical layout.
+  ///
+  /// It works on the tokens and makes no tree, so it costs less than a
+  /// format through the tree when nothing else changes. It ignores syntax
+  /// errors, so it works on partial source, though the result can then be
+  /// strange.
+  public static func format(_ source: [UInt8]) -> [UInt8] {
+    var tokens = lexConfiguration(source)
+    format(&tokens)
+    return tokens.bytes
+  }
+
+  /// Changes the spaces in the source to the canonical layout.
+  ///
+  /// It ignores syntax errors, as ``format(_:)-([UInt8])`` does.
+  public static func format(_ source: String) -> String {
+    String(decoding: format(Array(source.utf8)), as: UTF8.self)
+  }
+
   /// Parses the source as a whole configuration file.
   ///
   /// If the diagnostics have errors, there is no file.
