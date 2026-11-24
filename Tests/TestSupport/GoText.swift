@@ -137,6 +137,7 @@ private func goText(_ refinement: Refinement) -> String {
 package func errorText(_ error: any Error) -> String {
   switch error {
   case let error as CtyPathError: errorText(error.underlying)
+  case let error as CtyFunction.ArgumentError: errorText(error.underlying)
   default: "\(error)"
   }
 }
