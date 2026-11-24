@@ -59,6 +59,28 @@ import Testing
     #expect(try CtyValue.number(parsing: "1.00000001", precision: 8) == 1)
     #expect(try CtyValue.number(parsing: "1.00000001") != 1)
   }
+
+  @Test(arguments: [
+    CtyType.string, .dynamic, .list(.set(.map(.bool))), .tuple([.string, .number]), .emptyObject,
+    .object(["a": .string, "b": .list(.number)], optional: ["b"]),
+  ])
+  func typesAreCodable(type: CtyType) throws {
+    let data = try JSONEncoder().encode([type])
+    #expect(try JSONDecoder().decode([CtyType].self, from: data) == [type])
+    #expect(try CtyType(json: JSONEncoder().encode(type)) == type)
+    #expect(try JSONDecoder().decode(CtyType.self, from: Data(type.jsonEncoded())) == type)
+  }
+
+  @Test func typeThatIsNotCodableThrows() {
+    #expect(throws: EncodingError.self) {
+      try JSONEncoder().encode([CtyType.capsule("c", Int.self)])
+    }
+    for text in [#"["list"]"#, #"["object",{},["a"]]"#, #""text""#, #"["list","bool","bool"]"#] {
+      #expect(throws: DecodingError.self) {
+        try JSONDecoder().decode(CtyType.self, from: Data(text.utf8))
+      }
+    }
+  }
 }
 
 @Test func equalValuesHaveEqualHashes() throws {
