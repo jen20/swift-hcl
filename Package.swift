@@ -28,5 +28,7 @@ let package = Package(
     .target(name: "HCLWrite", dependencies: ["HCL", "Cty"]),
     .target(name: "HCLExtensions", dependencies: ["HCL", "Cty"]),
     .target(name: "HCLTest", dependencies: ["HCL", "Cty"]),
+
+    .testTarget(name: "CtyTests", dependencies: ["Cty"]),
   ]
 )
