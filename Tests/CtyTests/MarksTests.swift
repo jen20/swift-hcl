@@ -41,6 +41,25 @@ import Testing
     #expect(v.marks == CtyValueMarks())
     #expect(marks1234 == CtyValueMarks(1, 2, 3, 4))
     #expect(v == .false)
+
+    // A more realistic case with a few operations.
+    let a = CtyValue.number(2).marked("a")
+    let b = CtyValue.number(5).marked("b")
+    let c = CtyValue.number(1).marked("c")
+    let d = CtyValue.number(12).marked("d")
+    let result = try a.multiplied(by: b).subtracting(c).isGreaterThanOrEqual(to: d)
+    #expect(result == CtyValue.false.withMarks(CtyValueMarks("a", "b", "c", "d")))
+
+    // Unmark the result with its paths, then mark it again.
+    let (unmarkedResult, pathMarks) = result.unmarkedWithPaths()
+    let remarked = unmarkedResult.withMarks(at: pathMarks)
+    #expect(remarked == CtyValue.false.withMarks(CtyValueMarks("a", "b", "c", "d")))
+
+    // Paths that the value does not have give the unmarked value.
+    let markedWithNoPaths = unmarkedResult.withMarks(at: [
+      CtyPathValueMarks(path: .index(0), marks: CtyValueMarks("z"))
+    ])
+    #expect(markedWithNoPaths == .false)
   }
 
   @Test("TestValueMarksInsert")

@@ -31,6 +31,24 @@ import Testing
     #expect(try CtyValue.positiveInfinity.asDouble() == .infinity)
   }
 
+  @Test func subscripts() throws {
+    let value = CtyValue.object([
+      "ports": try .list([80, 443]), "tags": try .map(["a": "x"]), "pair": .tuple(["p", 1]),
+    ])
+    #expect(value["ports"]?[1] == 443)
+    #expect(value["ports"]?[2] == nil)
+    #expect(value["ports"]?[-1] == nil)
+    #expect(value["tags"]?["a"] == "x")
+    #expect(value["tags"]?["b"] == nil)
+    #expect(value["pair"]?[0] == "p")
+    #expect(value["other"] == nil)
+    #expect(value[0] == nil)
+    #expect(CtyValue.null(value.type)["ports"] == nil)
+    #expect(CtyValue.unknown(value.type)["ports"] == .unknown(.list(.number)))
+    #expect(CtyValue.dynamic["ports"] == .dynamic)
+    #expect(value.marked("m")["pair"]?[1] == CtyValue.number(1).marked("m"))
+  }
+
   @Test func numbersThatCanBeNaN() {
     #expect(CtyValue.number(exactly: Double.nan) == nil)
     #expect(CtyValue.number(exactly: 1.5) == .number(1.5))

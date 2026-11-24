@@ -82,3 +82,54 @@ extension CtyValue {
     }
   }
 }
+
+extension CtyValue {
+  /// The attribute of an object, or the element of a map, with the name.
+  ///
+  /// The result is `nil` if the value has none, or if it is null or of
+  /// another type. An unknown value gives an unknown result. The result has
+  /// the marks of the value.
+  ///
+  /// ```swift
+  /// let port = try config["server"]?["port"]?.asInt()
+  /// ```
+  public subscript(name: String) -> CtyValue? {
+    let (value, marks) = unmarked()
+    if value.isNull { return nil }
+    let result: CtyValue
+    switch value.type.kind {
+    case .dynamic:
+      result = .dynamic
+    case .object(let object):
+      guard object[name] != nil else { return nil }
+      result = value.attribute(named: name)
+    case .map:
+      let key = CtyValue.string(name)
+      if value.hasElement(at: key) == .false { return nil }
+      result = value.element(at: key)
+    default:
+      return nil
+    }
+    return result.withMarks(marks)
+  }
+
+  /// The element of a list or a tuple at the index, from zero.
+  ///
+  /// The result is `nil` if the value has none, or if it is null or of
+  /// another type. An unknown value gives an unknown result. The result has
+  /// the marks of the value.
+  public subscript(index: Int) -> CtyValue? {
+    let (value, marks) = unmarked()
+    if value.isNull || index < 0 { return nil }
+    let key = CtyValue.number(index)
+    switch value.type.kind {
+    case .dynamic:
+      return .dynamic.withMarks(marks)
+    case .list, .tuple:
+      if value.hasElement(at: key) == .false { return nil }
+      return value.element(at: key).withMarks(marks)
+    default:
+      return nil
+    }
+  }
+}

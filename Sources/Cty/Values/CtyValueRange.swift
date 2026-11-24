@@ -55,6 +55,74 @@ extension CtyValue {
   var isKnownTrue: Bool { isKnown && boolValue }
 }
 
+extension CtyValue {
+  /// A monotone arithmetic operation for ``refined(byRangeOf:_:_:)``.
+  enum RangeOperation {
+    case add
+    case subtract
+    case multiply
+
+    /// The operation on two numbers, or an unknown number for the cases on
+    /// infinities that have no result.
+    func apply(_ a: CtyValue, _ b: CtyValue) -> CtyValue {
+      do {
+        switch self {
+        case .add: return try a.adding(b)
+        case .subtract: return try a.subtracting(b)
+        case .multiply: return try a.multiplied(by: b)
+        }
+      } catch {
+        return .unknown(.number)
+      }
+    }
+  }
+
+  /// The value with bounds for the result of a monotone operation on
+  /// numbers in the two ranges.
+  ///
+  /// The bounds are a superset of the range of the result: they ignore
+  /// whether the bounds of the operands are inclusive, and are always
+  /// inclusive.
+  func refined(
+    byRangeOf operation: RangeOperation, _ a: CtyValueRange, _ b: CtyValueRange
+  ) -> CtyValue {
+    let (aMin, aMax) = a.limits
+    let (bMin, bMax) = b.limits
+
+    let v1 = operation.apply(aMin, bMin)
+    let v2 = operation.apply(aMin, bMax)
+    let v3 = operation.apply(aMax, bMin)
+    let v4 = operation.apply(aMax, bMax)
+
+    let newMin = CtyValue.mostNumberValue({ $0.isLess(than: $1) }, v1, v2, v3, v4)
+    let newMax = CtyValue.mostNumberValue({ $0.isGreater(than: $1) }, v1, v2, v3, v4)
+
+    // An unknown bound adds nothing.
+    return refined {
+      if !newMin.isEqual(to: .negativeInfinity).isKnownTrue {
+        $0.limitNumber(from: .inclusive(newMin))
+      }
+      if !newMax.isEqual(to: .positiveInfinity).isKnownTrue {
+        $0.limitNumber(to: .inclusive(newMax))
+      }
+    }
+  }
+
+  /// The value that wins `more` against each of the others, or an unknown
+  /// number if a comparison is unknown.
+  static func mostNumberValue(
+    _ more: (CtyValue, CtyValue) -> CtyValue, _ first: CtyValue, _ rest: CtyValue...
+  ) -> CtyValue {
+    var result = first
+    for value in rest {
+      let isMore = more(value, result)
+      if !isMore.isKnown { return .unknown(.number) }
+      if isMore.boolValue { result = value }
+    }
+    return result
+  }
+}
+
 /// What is known about the range of a value. ``CtyValue/range`` gives one.
 ///
 /// It matters most for unknown values: it gives the refinements of the
