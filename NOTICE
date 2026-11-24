@@ -44,10 +44,11 @@ cty (github.com/zclconf/go-cty)
   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
   SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Go (the Go standard library, src/math/big)
-  Location: Sources/Cty/BigNumber
+Go (the Go standard library, src/math/big, src/strconv, src/unicode and
+src/hash/crc32)
+  Location: Sources/Cty/BigNumber, Sources/Cty/Support
   License:  BSD-3-Clause (the notice follows)
-  Source:   https://go.dev (math/big)
+  Source:   https://go.dev (math/big, strconv, unicode, hash/crc32)
 
   Copyright 2009 The Go Authors.
 

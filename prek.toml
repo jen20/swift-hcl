@@ -48,6 +48,15 @@ hooks = [
   { id = "swift format-lint", name = "swift format lint", language = "system", entry = "swift format lint --strict", types = ["swift"] },
 ]
 
+# The compiler checks every Sendable conformance. A node that must not
+# release its children recursively keeps them in a ReleaseSlot, which
+# needs neither escape hatch.
+[[repos]]
+repo = "local"
+hooks = [
+  { id = "no-unchecked-sendable", name = "no @unchecked Sendable or nonisolated(unsafe)", language = "system", entry = "Scripts/check-unchecked-sendable.sh", types = ["swift"] },
+]
+
 # Bash scripts.
 [[repos]]
 repo = "local"

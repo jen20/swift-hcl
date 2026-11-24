@@ -1,36 +1,142 @@
-// The texts that types and values print as.
+// The texts that types, values and paths print as. Each walk keeps its work
+// on the heap, so it works at any depth.
+
+/// The text of a tree of items, made from a stack of the parts still to
+/// write.
+private struct TextWriter<Item> {
+  enum Part {
+    case item(Item)
+    case text(String)
+  }
+
+  private(set) var text = ""
+  private var stack: [Part]
+
+  init(_ item: Item) {
+    stack = [.item(item)]
+  }
+
+  /// Writes the texts before the next item, and gives the item.
+  mutating func next() -> Item? {
+    while let part = stack.popLast() {
+      switch part {
+      case .text(let text): self.text += text
+      case .item(let item): return item
+      }
+    }
+    return nil
+  }
+
+  mutating func write(_ text: String) {
+    self.text += text
+  }
+
+  /// Adds parts to write before the rest.
+  mutating func push(_ parts: [Part]) {
+    stack += parts.reversed()
+  }
+
+  /// Adds groups of parts to write before the rest, with a separator
+  /// between two groups.
+  mutating func push(_ open: String, _ groups: [[Part]], separator: String, _ close: String) {
+    stack.append(.text(close))
+    for (index, group) in groups.enumerated().reversed() {
+      stack += group.reversed()
+      if index > 0 { stack.append(.text(separator)) }
+    }
+    stack.append(.text(open))
+  }
+}
+
+/// The name as an HCL identifier, or in quotes if it is not one.
+private func nameText(_ name: String) -> String {
+  let scalars = name.unicodeScalars
+  let isIdentifier =
+    scalars.first?.properties.isIDStart == true
+    && scalars.allSatisfy { $0 == "-" || $0.properties.isIDContinue }
+  return isIdentifier ? name : quoteString(name)
+}
 
 extension CtyType: CustomStringConvertible, CustomDebugStringConvertible {
-  /// The type in the form of an HCL type expression, such as `string`.
-  public var description: String {
-    switch kind {
-    case .string: "string"
-    case .bool: "bool"
-    case .number: "number"
-    case .dynamic: "any"
-    }
-  }
+  /// The type in the form of an HCL type expression, such as
+  /// `list(string)` or `object({port = number})`. A capsule type prints as
+  /// its name.
+  public var description: String { expressionText(separator: ", ", assignment: " = ") }
 
   /// The ``description``, with the name of the Swift type.
   public var debugDescription: String { "CtyType(\(description))" }
+
+  /// The type as a type expression, with the separator between two
+  /// attributes or elements, and the assignment between the name and the
+  /// type of an attribute.
+  package func expressionText(
+    separator: String, assignment: String, marksOptionalAttributes: Bool = true
+  ) -> String {
+    var writer = TextWriter(self)
+    while let type = writer.next() {
+      switch type.kind {
+      case .string: writer.write("string")
+      case .bool: writer.write("bool")
+      case .number: writer.write("number")
+      case .dynamic: writer.write("any")
+      case .list(let element): writer.push([.text("list("), .item(element), .text(")")])
+      case .set(let element): writer.push([.text("set("), .item(element), .text(")")])
+      case .map(let element): writer.push([.text("map("), .item(element), .text(")")])
+      case .tuple(let elements):
+        writer.push("tuple([", elements.map { [.item($0)] }, separator: separator, "])")
+      case .object(let object):
+        let optional = marksOptionalAttributes ? object.optionalAttributes : []
+        writer.push(
+          "object({",
+          object.sortedAttributes.map { name, type in
+            optional.contains(name)
+              ? [.text(nameText(name) + assignment + "optional("), .item(type), .text(")")]
+              : [.text(nameText(name) + assignment), .item(type)]
+          },
+          separator: separator, "})")
+      case .capsule(let capsule): writer.write(capsule.name)
+      }
+    }
+    return writer.text
+  }
 }
 
 extension CtyValue: CustomStringConvertible, CustomDebugStringConvertible {
-  /// The value as short text that reads like HCL, such as `"web"` or `80`.
+  /// The value as short text that reads like HCL, such as
+  /// `{name = "web", port = 80}`.
   ///
   /// The text is for messages and logs, and it can change in a later
   /// version. A null value prints as `null(string)`, and an unknown value as
-  /// `unknown(string)`.
+  /// `unknown(string)`. The marks come after the value
+  /// that has them. A capsule value prints as the
+  /// ``CtyCapsule/Operations/describe`` of its type says.
+  ///
+  /// The text shows the content of a marked value. Do not print a value that
+  /// has sensitive parts.
   public var description: String {
-    switch storage {
-    case .null: "null(\(type))"
-    case .unknown: "unknown(\(type))"
-    case .bool(let bool): bool ? "true" : "false"
-    case .number: decimalString
-    case .string(let string): quoteString(string)
+    var writer = TextWriter(self)
+    while let value = writer.next() {
+      value.write(to: &writer)
     }
+    return writer.text
   }
 
   /// The ``description`` with the type of the value.
   public var debugDescription: String { "CtyValue(\(type): \(description))" }
+
+  /// Writes one level of the value.
+  private func write(to writer: inout TextWriter<CtyValue>) {
+    switch storage {
+    case .null:
+      writer.write("null(\(type))")
+    case .unknown:
+      writer.write("unknown(\(type))")
+    case .bool(let bool):
+      writer.write(bool ? "true" : "false")
+    case .number:
+      writer.write(decimalString)
+    case .string(let string):
+      writer.write(quoteString(string))
+    }
+  }
 }

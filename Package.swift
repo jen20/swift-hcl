@@ -29,6 +29,7 @@ let package = Package(
     .target(name: "HCLExtensions", dependencies: ["HCL", "Cty"]),
     .target(name: "HCLTest", dependencies: ["HCL", "Cty"]),
 
-    .testTarget(name: "CtyTests", dependencies: ["Cty"]),
+    .target(name: "TestSupport", dependencies: ["Cty"], path: "Tests/TestSupport"),
+    .testTarget(name: "CtyTests", dependencies: ["Cty", "TestSupport"]),
   ]
 )

@@ -7,6 +7,7 @@ import Testing
     (.number, true),
     (.bool, true),
     (.dynamic, false),
+    (.list(.string), false),
 
     // Make sure our primitive constants are correctly constructed
     (CtyValue.true.type, true),
