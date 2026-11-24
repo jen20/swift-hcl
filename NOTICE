@@ -46,14 +46,14 @@ cty (github.com/zclconf/go-cty)
 
 Go (the Go standard library, src/math, src/math/big, src/strconv,
 src/strings, src/unicode, src/hash/crc32, src/encoding/json,
-src/encoding/csv and src/regexp)
+src/encoding/csv, src/regexp, src/fmt and src/time)
   Location: Sources/Cty/BigNumber, Sources/Cty/Support, Sources/HCL/Support,
             Sources/CtyStdlib/Support
   License:  BSD-3-Clause (the notice follows). Go math.Log and math.Exp
             also carry the Sun Microsystems notice that is in
             Sources/CtyStdlib/Support/FloatMath.swift.
   Source:   https://go.dev (math, math/big, strconv, strings, unicode,
-            hash/crc32, encoding/json, encoding/csv, regexp)
+            hash/crc32, encoding/json, encoding/csv, regexp, fmt, time)
 
   Copyright 2009 The Go Authors.
 
