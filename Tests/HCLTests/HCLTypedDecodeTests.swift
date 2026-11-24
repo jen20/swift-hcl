@@ -415,11 +415,18 @@ private let decodeBodyCases: [DecodeBodyCase] = [
 @Test("TestDecodeBody", arguments: decodeBodyCases.indices)
 func decodeBody(index: Int) {
   let testCase = decodeBodyCases[index]
+  let json = testCase.id.split(separator: "#", maxSplits: 1)[0]
+  let (jsonFile, jsonParseDiagnostics) = HCLJSON.parseConfiguration(
+    Array(json.utf8), filename: "test.json"
+  ).pair
+  #expect(jsonParseDiagnostics.isEmpty, "\(jsonParseDiagnostics)")
   let (file, parseDiagnostics) = HCLSyntax.parseConfiguration(
     Array((testCase.native + "\n").utf8), filename: "test.hcl"
   ).pair
   #expect(parseDiagnostics.isEmpty, "\(parseDiagnostics)")
-  let (diagnostics, ok) = testCase.run(file.body, "test.hcl")
-  #expect(diagnostics.count == testCase.diagnosticCount, "\(diagnostics)")
-  #expect(ok, "wrong result")
+  for (body, filename) in [(jsonFile.body, "test.json"), (file.body, "test.hcl")] {
+    let (diagnostics, ok) = testCase.run(body, filename)
+    #expect(diagnostics.count == testCase.diagnosticCount, "\(filename): \(diagnostics)")
+    #expect(ok, "wrong result for \(filename)")
+  }
 }

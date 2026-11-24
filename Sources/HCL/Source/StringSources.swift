@@ -78,3 +78,36 @@ extension HCLSyntax {
     parseAbsoluteTraversalPattern(Array(source.utf8), filename: filename, start: start)
   }
 }
+
+extension HCLJSON {
+  /// Parses the source as JSON, and gives a file for the HCL
+  /// configuration in it.
+  ///
+  /// It is like the function that takes the bytes of the source.
+  ///
+  /// - Parameters:
+  ///   - source: The source code.
+  ///   - filename: The name of the file, for the ranges of the diagnostics.
+  ///   - start: The position of the first byte. Give one if the source is a
+  ///     part of a larger file.
+  public static func parseConfiguration(
+    _ source: String, filename: String, start: HCLPosition = .initial
+  ) -> HCLResult<HCLFile> {
+    parseConfiguration(Array(source.utf8), filename: filename, start: start)
+  }
+
+  /// Parses the source as one JSON expression.
+  ///
+  /// It is like the function that takes the bytes of the source.
+  ///
+  /// - Parameters:
+  ///   - source: The source code.
+  ///   - filename: The name of the file, for the ranges of the diagnostics.
+  ///   - start: The position of the first byte. Give one if the source is a
+  ///     part of a larger file.
+  public static func parseExpression(
+    _ source: String, filename: String, start: HCLPosition = .initial
+  ) -> HCLResult<any HCLExpression> {
+    parseExpression(Array(source.utf8), filename: filename, start: start)
+  }
+}

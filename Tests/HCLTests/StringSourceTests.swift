@@ -14,6 +14,8 @@ import Testing
     #expect(HCLSyntax.parseAbsoluteTraversal("a.b", filename: "").value?.rootName == "a")
     #expect(
       HCLSyntax.parseAbsoluteTraversalPattern("a[*]", filename: "").value?.isPattern == true)
+    #expect(!HCLJSON.parseConfiguration(#"{"a": 1}"#, filename: "a.json").diagnostics.hasErrors)
+    #expect(try HCLJSON.parseExpression("[1]", filename: "").get().evaluate().get() == .tuple([1]))
   }
 
   @Test("Only a literal token has a decoded string")
