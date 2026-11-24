@@ -82,6 +82,18 @@ public protocol HCLBody: Sendable {
   /// A range where a missing attribute or block could go, for diagnostics.
   var missingItemRange: HCLRange { get }
 
+  /// The blocks that contain the position, the outermost first and the
+  /// innermost last. The default is no blocks.
+  func blocks(at position: HCLPosition) -> [HCLBlock]
+
+  /// The attribute that contains the position, or `nil`, which is the
+  /// default.
+  func attribute(at position: HCLPosition) -> HCLAttribute?
+
+  /// The expression that contains the position and that no other expression
+  /// contains, or `nil`, which is the default.
+  func outermostExpression(at position: HCLPosition) -> (any HCLExpression)?
+
   /// A short description of the place of a byte offset in the body, such as
   /// the block that contains it, or `nil`, which is the default.
   ///
@@ -91,6 +103,12 @@ public protocol HCLBody: Sendable {
 
 // The defaults, for a body that has no source or that cannot be unknown.
 extension HCLBody {
+  public func blocks(at position: HCLPosition) -> [HCLBlock] { [] }
+
+  public func attribute(at position: HCLPosition) -> HCLAttribute? { nil }
+
+  public func outermostExpression(at position: HCLPosition) -> (any HCLExpression)? { nil }
+
   public func contextDescription(at offset: Int) -> String? { nil }
 }
 
@@ -187,6 +205,43 @@ public protocol HCLExpression: Sendable {
 
   /// The range of the start of the expression.
   var startRange: HCLRange { get }
+
+  /// The expression that this one wraps, one level down, or `nil`, which is
+  /// the default.
+  ///
+  /// A wrapper changes how an expression evaluates, but not its structure.
+  /// An extension uses one to give local variables to part of the
+  /// configuration. The static properties of a wrapper have the values of
+  /// the wrapped expression, unless the wrapper implements them.
+  var wrappedExpression: (any HCLExpression)? { get }
+
+  /// The expression as an absolute traversal, such as `var.region` or
+  /// `local.list[0]`, or `nil` if it is not one.
+  ///
+  /// A type that implements this supports at least attribute and index
+  /// steps. ``requireStaticTraversal()`` gives a diagnostic in place of
+  /// `nil`.
+  var staticTraversal: HCLTraversal? { get }
+
+  /// The expression as an absolute traversal pattern, or `nil` if it is not
+  /// one. A pattern can have wildcard steps, which are
+  /// ``HCLTraversalStep/splat(range:)`` steps, such as `foo[*].bar`.
+  ///
+  /// The default is ``staticTraversal``, because each traversal is also a
+  /// pattern.
+  var staticTraversalPattern: HCLTraversal? { get }
+
+  /// The expression as a function call, such as `f(a, b)`, or `nil` if it
+  /// is not one.
+  var staticCall: HCLStaticCall? { get }
+
+  /// The element expressions of a list construct, such as `[a, b]`, or
+  /// `nil` if the expression is not one.
+  var staticElements: [any HCLExpression]? { get }
+
+  /// The key and value expressions of a map construct, such as `{ a = b }`,
+  /// in source order, or `nil` if the expression is not one.
+  var staticPairs: [HCLKeyValuePair]? { get }
 }
 
 extension HCLExpression {
