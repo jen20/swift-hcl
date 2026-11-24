@@ -4,13 +4,15 @@
 // gives a separate expectation for each.
 //
 // The suite also runs each case against a mock body that holds the content
-// of the native body and against a merged body of the native body alone.
-// Each expects the same results as the native syntax.
+// of the native body, against a merged body of the native body alone, and
+// against the native body with its dynamic blocks expanded. Each expects
+// the same results as the native syntax.
 //
 // A diagnostic is its summary and the text of its subject range. The file
 // name of every range is "test".
 
 import HCL
+import HCLExtensions
 import HCLTest
 import Testing
 
@@ -20,14 +22,17 @@ enum BodySyntax: String, CaseIterable, Sendable {
   case json
   case mock
   case merged
+  case dynamic
 
   /// The body of the source for the syntax. A mock body has the content
-  /// of the native body, and a merged body has the native body alone. The
-  /// source of each is in the native syntax.
+  /// of the native body, a merged body has the native body alone, and a
+  /// dynamic body expands the native body. The source of each is in the
+  /// native syntax.
   func parse(_ source: PerSyntax<String>) -> any HCLBody {
     switch self {
     case .native, .json: return parseFile(source[self]).body
     case .merged: return HCLMergedBody([parseFile(source.native).body])
+    case .dynamic: return parseFile(source.native).body.expandingDynamicBlocks()
     case .mock:
       // swift-format-ignore: NeverForceUnwrap
       let body = parseFile(source.native).body as! HCLSyntax.Body
@@ -43,7 +48,7 @@ enum BodySyntax: String, CaseIterable, Sendable {
     let bytes = Array(source.utf8)
     let result =
       switch self {
-      case .native, .mock, .merged: HCLSyntax.parseConfiguration(bytes, filename: "test")
+      case .native, .mock, .merged, .dynamic: HCLSyntax.parseConfiguration(bytes, filename: "test")
       case .json: HCLJSON.parseConfiguration(bytes, filename: "test")
       }
     #expect(result.diagnostics.isEmpty, "the source of a case must parse")
@@ -59,7 +64,7 @@ struct PerSyntax<Value: Sendable>: Sendable {
 
   subscript(syntax: BodySyntax) -> Value {
     switch syntax {
-    case .native, .mock, .merged: native
+    case .native, .mock, .merged, .dynamic: native
     case .json: json
     }
   }
