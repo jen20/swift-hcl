@@ -46,6 +46,13 @@ extension HCLWrite {
     /// The source of the node as text.
     public var description: String { tokens.description }
 
+    /// Stops the program if this content is already in the tree.
+    final func assertUnattached() {
+      if let parent {
+        preconditionFailure("this \(type(of: parent.content)) is already in a tree")
+      }
+    }
+
     /// Moves each strong reference to a child object onto `stack`, so that
     /// the caller can release them without recursion. A subclass with node
     /// fields or node sets moves them too.
@@ -84,11 +91,59 @@ extension HCLWrite {
 
     deinit { HCLWrite.releaseChildren(of: self) }
 
+    /// Removes the node from its list. A node that is not in a list stays
+    /// as it is.
+    func detach() {
+      guard let list else { return }
+      before?.after = after
+      after?.before = before
+      if list.first === self {
+        list.first = after
+      }
+      if list.last === self {
+        list.last = before
+      }
+      setList(nil)
+      before = nil
+      after = nil
+    }
+
     /// Records the list that holds the node, and keeps the parent of its
     /// content in step.
     func setList(_ nodes: NodeList?) {
       list = nodes
       content.parent = nodes == nil ? nil : self
+    }
+
+    /// Removes the node from its list and puts a new node with `content` in
+    /// its place. Stops the program if the node is not in a list.
+    ///
+    /// The list keeps all of its nodes, also when the node is the first or
+    /// the last of the list.
+    @discardableResult
+    func replaceWith(_ content: Node) -> NodeCell {
+      guard let list else {
+        preconditionFailure("cannot replace a node that is not in a list")
+      }
+      let before = self.before
+      let after = self.after
+      self.before = nil
+      self.after = nil
+      setList(nil)
+
+      let new = NodeCell(content)
+      new.before = before
+      new.after = after
+      new.setList(list)
+      before?.after = new
+      after?.before = new
+      if list.first === self {
+        list.first = new
+      }
+      if list.last === self {
+        list.last = new
+      }
+      return new
     }
 
     /// Stops the program if the node is in a list.
@@ -124,6 +179,17 @@ extension HCLWrite {
       HCLWrite.release(&stack)
     }
 
+    /// Removes every node from the list.
+    func clear() {
+      var node = first
+      while let current = node {
+        current.setList(nil)
+        node = current.after
+      }
+      first = nil
+      last = nil
+    }
+
     /// Appends a new node with the content, and gives the node.
     @discardableResult
     func append(_ content: Node) -> NodeCell {
@@ -142,6 +208,33 @@ extension HCLWrite {
       if first == nil {
         first = node
       }
+    }
+
+    /// Inserts a new node with the content before `position`, and gives the
+    /// node.
+    @discardableResult
+    func insert(before position: NodeCell?, _ content: Node) -> NodeCell {
+      let node = NodeCell(content)
+      insertNode(before: position, node)
+      return node
+    }
+
+    /// Inserts the node before `position`. With no position, the list must
+    /// be empty, and the node becomes its only node.
+    func insertNode(before position: NodeCell?, _ node: NodeCell) {
+      if let position {
+        position.before?.after = node
+        node.before = position.before
+        position.before = node
+        node.after = position
+        if first === position {
+          first = node
+        }
+      } else {
+        first = node
+        last = node
+      }
+      node.setList(self)
     }
 
     /// Appends a node with the tokens, unless there are none. Gives the new
@@ -177,6 +270,10 @@ extension HCLWrite {
 
     mutating func add(_ node: NodeCell) {
       nodes[ObjectIdentifier(node)] = node
+    }
+
+    mutating func remove(_ node: NodeCell) {
+      nodes[ObjectIdentifier(node)] = nil
     }
 
     mutating func clear() {

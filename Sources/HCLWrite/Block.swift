@@ -13,6 +13,24 @@ extension HCLWrite {
 
     override init() {}
 
+    /// A new empty block with the type name and the labels. A change to
+    /// its ``body`` adds content between the braces.
+    public convenience init(type typeName: String, labels: [String] = []) {
+      self.init()
+      leadCommentsNode = children.append(Comments([]))
+      typeNameNode = children.append(Identifier(HCLWrite.newIdentifierToken(typeName)))
+      labelsNode = children.append(BlockLabels(labels))
+      openNode = children.appendUnstructuredTokens([
+        Token(type: .openBrace, bytes: [UInt8(ascii: "{")]),
+        Token(type: .newline, bytes: [UInt8(ascii: "\n")]),
+      ])
+      bodyNode = children.append(Body())
+      closeNode = children.appendUnstructuredTokens([
+        Token(type: .closeBrace, bytes: [UInt8(ascii: "}")]),
+        Token(type: .newline, bytes: [UInt8(ascii: "\n")]),
+      ])
+    }
+
     /// The body between the braces of the block. A change to this body
     /// changes the tokens between the braces.
     public var body: Body {
@@ -24,16 +42,26 @@ extension HCLWrite {
       leadCommentsNode!.content.tokens
     }
 
-    /// The type name of the block.
+    /// The type name of the block. Setting it changes the type name in the
+    /// tree.
     public var type: String {
-      typeNameNode!.content(as: Identifier.self).name
+      get {
+        typeNameNode!.content(as: Identifier.self).name
+      }
+      set {
+        typeNameNode = typeNameNode!.replaceWith(Identifier(HCLWrite.newIdentifierToken(newValue)))
+      }
     }
 
-    /// The labels of the block.
-    public var labels: [String] { labelsObject.current() }
+    /// The labels of the block. Setting them replaces all the old labels
+    /// with the new ones, in the quoted form.
+    public var labels: [String] {
+      get { labelsObject.current() }
+      set { labelsObject.replace(newValue) }
+    }
 
-    /// The content of the labels node. The public API gets labels only
-    /// through the block, as `HCLBlock` does.
+    /// The content of the labels node. The public API gets and sets labels
+    /// only through the block, as `HCLBlock` does.
     var labelsObject: BlockLabels {
       labelsNode!.content(as: BlockLabels.self)
     }
@@ -58,6 +86,23 @@ extension HCLWrite {
 
     /// Labels with no content, for the parser to fill.
     override init() {}
+
+    convenience init(_ labels: [String]) {
+      self.init()
+      replace(labels)
+    }
+
+    /// Replaces all the labels with new labels in the quoted form.
+    func replace(_ labels: [String]) {
+      children.clear()
+      items.clear()
+      for label in labels {
+        // A new label is always quoted, the idiomatic form. HCL 2 accepts
+        // the unquoted form only for compatibility with HCL 1.
+        let node = children.append(Quoted(HCLWrite.quotedStringTokens(label)))
+        items.add(node)
+      }
+    }
 
     /// The labels as strings. A label that is not a valid name or string
     /// literal is left out.

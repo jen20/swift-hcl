@@ -1,6 +1,7 @@
 // Input nested deeper, or lists longer, than a recursive parse,
-// token build, variable search or release can handle.
+// token build, variable search, token generation or release can handle.
 
+import Cty
 import HCLWrite
 import Testing
 
@@ -69,5 +70,37 @@ private func roundTrip(_ source: String, canonical: Bool = true) throws -> HCLWr
     let file = try roundTrip("x = [" + repeated("v, ") + "]\n")
     let expression = try #require(file.body.attribute(named: "x")).expression
     #expect(expression.variables.count == depth)
+  }
+
+  @Test func deeplyNestedTupleValue() throws {
+    var value = CtyValue.emptyTuple
+    for _ in 0..<depth {
+      value = .tuple([value])
+    }
+    let tokens = try HCLWrite.TokenSequence(literal: value)
+    #expect(tokens.count == 2 * (depth + 1))
+    #expect(Array(tokens.bytes.prefix(3)) == Array("[[[".utf8))
+  }
+
+  @Test func deeplyNestedObjectValue() throws {
+    var value = CtyValue.true
+    for _ in 0..<depth {
+      value = .object(["k": value])
+    }
+    let tokens = try HCLWrite.TokenSequence(literal: value)
+    // Each level is "{", newline, "k", "=", the value, newline and "}".
+    #expect(tokens.count == 6 * depth + 1)
+  }
+
+  @Test func deeplyNestedNewBlocks() throws {
+    let file = HCLWrite.File()
+    var body = file.body
+    for _ in 0..<depth {
+      body = body.appendBlock(type: "a", labels: []).body
+    }
+    try body.setAttribute("x", value: .number(1))
+    // Each block is "a", "{", newline, "}" and newline. The attribute is
+    // "x", "=", "1" and newline.
+    #expect(file.tokens.count == 5 * depth + 4)
   }
 }

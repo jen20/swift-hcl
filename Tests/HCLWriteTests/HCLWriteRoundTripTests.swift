@@ -97,4 +97,19 @@ private let formatCases = [
     let after = try attributesAsObject(HCLWrite.format(Array(source.utf8)), "after")
     #expect(after == before)
   }
+
+  // The thread sanitizer (swift test --sanitize=thread) finds any data
+  // race in this test.
+  @Test("TestRoundTripSafeConcurrent")
+  func safeConcurrent() async throws {
+    try await withThrowingTaskGroup(of: Void.self) { group in
+      for _ in 0..<2 {
+        group.addTask {
+          let file = HCLWrite.File()
+          try file.body.setAttribute("foo", value: .string("bar"))
+        }
+      }
+      try await group.waitForAll()
+    }
+  }
 }

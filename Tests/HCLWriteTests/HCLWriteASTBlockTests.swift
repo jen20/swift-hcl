@@ -1,3 +1,5 @@
+// The tests that change blocks are in HCLWriteASTBlockEditTests.swift.
+
 import HCLWrite
 import Testing
 

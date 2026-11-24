@@ -3,6 +3,17 @@ import HCL
 
 extension HCLWrite {
   /// A sequence of tokens of native syntax source.
+  ///
+  /// The initializers and the static methods make the tokens of valid
+  /// expressions, and a caller can put them together:
+  ///
+  /// ```swift
+  /// // concat(var.names, ["a"])
+  /// let tokens = HCLWrite.TokenSequence.call(
+  ///   "concat",
+  ///   .init(HCLTraversal("var", path: [.attribute("names")])),
+  ///   try .init(literal: .tuple([.string("a")])))
+  /// ```
   public struct TokenSequence: Hashable, Sendable {
     private var storage: [Token]
 

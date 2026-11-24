@@ -1,3 +1,5 @@
+// The tests that change bodies are in HCLWriteASTBodyEditTests.swift.
+
 import HCL
 import HCLWrite
 import Testing

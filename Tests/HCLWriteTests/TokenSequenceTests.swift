@@ -1,8 +1,43 @@
+import Cty
 import HCL
 import HCLWrite
 import Testing
 
 @Suite struct TokenSequenceTests {
+  @Test("A value that source code cannot represent throws with its path")
+  func literalErrors() throws {
+    let unknown = CtyValue.object(["a": .tuple([.true, .unknown(.string)])])
+    #expect {
+      try HCLWrite.TokenSequence(literal: unknown)
+    } throws: { error in
+      (error as? CtyPathError)?.path == .attribute("a").appendingIndex(1)
+    }
+
+    let file = HCLWrite.File()
+    #expect(throws: CtyPathError.self) {
+      try file.body.setAttribute("a", value: .string("secret").marked("sensitive"))
+    }
+    #expect(file.bytes.isEmpty)
+  }
+
+  @Test("The factories put tokens together")
+  func factories() throws {
+    let names = HCLTraversal("var", path: [.attribute("names"), .index(.number(0))])
+    let call = try HCLWrite.TokenSequence.call(
+      "concat", .init(names), .init(literal: .tuple([.string("a")])))
+    #expect("\(call)" == #"concat(var.names[0], ["a"])"#)
+
+    let expanded = HCLWrite.TokenSequence.call(
+      "max", arguments: [.identifier("list")], expandsLastArgument: true)
+    #expect("\(expanded)" == "max(list...)")
+    #expect(expanded.columns == 12)
+
+    let object = HCLWrite.TokenSequence.object([
+      (name: .identifier("a"), value: try .init(literal: .true))
+    ])
+    #expect("\(object)" == "{\n  a = true\n}")
+  }
+
   @Test("A constructor gives its parts")
   func parts() throws {
     let file = try mustParseConfig("x = f(a.b, c...)\ny = [d, 2]\n")

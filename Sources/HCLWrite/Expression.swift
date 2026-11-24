@@ -10,6 +10,71 @@ extension HCLWrite {
 
     override init() {}
 
+    /// An expression with the tokens as they are.
+    ///
+    /// The tokens are not checked: the caller must make sure that they are
+    /// a valid expression. Prefer ``init(literal:)`` or
+    /// ``init(_:)``.
+    ///
+    /// The tokens are not read, so ``variables`` is empty, even if the
+    /// tokens have a traversal.
+    public convenience init(rawTokens tokens: TokenSequence) {
+      self.init()
+      children.appendUnstructuredTokens(tokens)
+    }
+
+    /// An expression with the constant value.
+    ///
+    /// Native syntax has no list, map or set literal. These values become
+    /// tuple and object constructors, so a reader needs the type to get the
+    /// same value back.
+    ///
+    /// - Throws: A `CtyPathError` if source code cannot represent the value.
+    ///   See ``TokenSequence/init(literal:)``.
+    public convenience init(literal value: CtyValue) throws(CtyPathError) {
+      self.init(rawTokens: try TokenSequence(literal: value))
+    }
+
+    /// An expression from a traversal.
+    ///
+    /// - Precondition: The traversal is not a pattern, and each index is a
+    ///   known string or number.
+    public convenience init(_ traversal: HCLTraversal) {
+      precondition(!traversal.isPattern, "a traversal pattern is not an expression")
+      let physical = Traversal()
+      do {
+        let name = TraversalNameStep()
+        name.nameNode = name.children.append(
+          Identifier(Token(type: .identifier, bytes: Array(traversal.rootName.utf8))))
+        physical.steps.add(physical.children.append(name))
+      }
+      for step in traversal.path {
+        switch step {
+        case .attribute(let attributeName, _):
+          let name = TraversalNameStep()
+          name.children.appendUnstructuredTokens([Token(type: .dot, bytes: [UInt8(ascii: ".")])])
+          name.nameNode = name.children.append(
+            Identifier(Token(type: .identifier, bytes: Array(attributeName.utf8))))
+          physical.steps.add(physical.children.append(name))
+        case .index(let key, _):
+          let index = TraversalIndexStep()
+          index.children.appendUnstructuredTokens([
+            Token(type: .openBracket, bytes: [UInt8(ascii: "[")])
+          ])
+          index.keyNode = index.children.append(
+            Expression(rawTokens: HCLWrite.indexKeyTokens(key)))
+          index.children.appendUnstructuredTokens([
+            Token(type: .closeBracket, bytes: [UInt8(ascii: "]")])
+          ])
+          physical.steps.add(physical.children.append(index))
+        case .splat:
+          break  // The precondition excludes it.
+        }
+      }
+      self.init()
+      absoluteTraversals.add(children.append(physical))
+    }
+
     func unwrap() -> NodeCell? {
       wrapped
     }
@@ -97,6 +162,9 @@ extension HCLWrite {
     }
 
     /// What the expression is.
+    ///
+    /// A new expression from tokens is ``Kind/other``, because nothing
+    /// reads the tokens.
     public var kind: Kind {
       switch wrapped?.content {
       case let call as FunctionCallExpression: return .functionCall(call)

@@ -11,6 +11,19 @@ extension HCLWrite {
 
     override init() {}
 
+    /// A new attribute with the name and the expression, which must not be
+    /// in the tree.
+    convenience init(name: String, expression: Expression) {
+      self.init()
+      expression.assertUnattached()
+      leadCommentsNode = children.append(Comments([]))
+      nameNode = children.append(Identifier(HCLWrite.newIdentifierToken(name)))
+      children.appendUnstructuredTokens([Token(type: .equal, bytes: [UInt8(ascii: "=")])])
+      expressionNode = children.append(expression)
+      lineCommentsNode = children.append(Comments([]))
+      children.appendUnstructuredTokens([Token(type: .newline, bytes: [UInt8(ascii: "\n")])])
+    }
+
     /// The comments on the lines just before the attribute.
     public var leadComments: TokenSequence {
       leadCommentsNode!.content.tokens
@@ -21,7 +34,8 @@ extension HCLWrite {
       lineCommentsNode!.content.tokens
     }
 
-    /// The name of the attribute.
+    /// The name of the attribute. To change it, use
+    /// ``Body/renameAttribute(named:to:)``.
     public var name: String { nameNode!.content(as: Identifier.self).name }
 
     /// The bytes of the name.
@@ -30,6 +44,11 @@ extension HCLWrite {
     /// The expression of the attribute.
     public var expression: Expression {
       expressionNode!.content(as: Expression.self)
+    }
+
+    /// Changes the name of the attribute.
+    func setName(_ name: String) {
+      nameNode = nameNode!.replaceWith(Identifier(HCLWrite.newIdentifierToken(name)))
     }
 
     override func takeChildren(into stack: inout [AnyObject]) {

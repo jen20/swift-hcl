@@ -45,4 +45,8 @@ extension HCLWrite {
 
     override var leafTokens: TokenSequence? { content }
   }
+
+  static func newIdentifierToken(_ name: String) -> Token {
+    Token(type: .identifier, bytes: Array(name.utf8))
+  }
 }
