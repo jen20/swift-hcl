@@ -121,6 +121,23 @@ extension CtyValue {
     return numberStorage.text(format: verb, precision: digits)
   }
 
+  /// The number as an `Int64`, or `nil` if it is not exactly one.
+  ///
+  /// CtyMessagePack picks the encoding of a number by the
+  /// accuracy of these reads.
+  package var exactInt64Value: Int64? {
+    let (value, accuracy) = numberStorage.int64
+    return accuracy == .exact ? value : nil
+  }
+
+  /// The number as a `Double`, or `nil` if it is not exactly one or is a
+  /// whole number.
+  package var exactFractionalDoubleValue: Double? {
+    let number = numberStorage
+    let (value, accuracy) = number.double
+    return accuracy == .exact && !number.isInteger ? value : nil
+  }
+
   /// The value that a capsule value encapsulates, as
   /// `capsule(_:_:)` got it.
   ///
