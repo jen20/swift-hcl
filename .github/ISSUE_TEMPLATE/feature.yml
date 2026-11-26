@@ -1,0 +1,11 @@
+name: Feature
+description: Something that the package cannot do.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you want to do
+      description: The task, and why the package does not let you do it. If Go HCL or go-cty has this feature, name it.
+    validations:
+      required: true

@@ -1,0 +1,28 @@
+name: Bug
+description: Something gives a wrong result, a wrong diagnostic or a crash.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Do not report a security vulnerability here. Use the private report that `SECURITY.md` links to.
+  - type: textarea
+    id: input
+    attributes:
+      label: Input
+      description: The smallest configuration and Swift code that show the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Result
+      description: What happens, and what you expect. If you know what the Go implementation does, say that too.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The version or commit of swift-hcl, the version of Swift, and the platform.
+    validations:
+      required: true
