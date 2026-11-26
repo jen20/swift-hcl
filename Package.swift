@@ -51,6 +51,9 @@ let package = Package(
     .target(name: "HCLFormatCommand", dependencies: ["HCL", "HCLWrite"]),
     .executableTarget(name: "hclfmt", dependencies: ["HCLFormatCommand"]),
 
+    // Package overview named in .spi.yml.
+    .target(name: "SwiftHCL"),
+
     .target(name: "TestSupport", dependencies: ["HCL"], path: "Tests/TestSupport"),
     .testTarget(name: "CtyTests", dependencies: ["Cty", "TestSupport"]),
     .testTarget(
@@ -72,7 +75,7 @@ let package = Package(
     .testTarget(
       name: "HCLMacrosTests",
       dependencies: [
-        "HCLMacros", "HCL", "HCLWrite", "Cty", "CtyStdlib", "TestSupport",
+        "HCLMacros", "HCL", "HCLWrite", "Cty", "CtyStdlib", "CtyMessagePack", "TestSupport",
       ]),
     .testTarget(
       name: "HCLMacrosPluginTests",

@@ -80,6 +80,18 @@ jobs:
           -skipPackagePluginValidation
           CODE_SIGNING_ALLOWED=NO
 
+  documentation:
+    name: Documentation
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: sudo xcode-select --switch /Applications/Xcode_26.6.app
+      - name: Build the documentation
+        run: Scripts/build-documentation.sh
+
   lint:
     name: Lint
     runs-on: ubuntu-24.04

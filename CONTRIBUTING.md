@@ -40,7 +40,7 @@ Scripts/vendor-specsuite.sh
 Scripts/vendor-hclsimple-testdata.sh
 ```
 
-Then change the commit in `NOTICE`.
+Then change the commit in `NOTICE` and in the documentation overview of `SwiftHCL`.
 
 The fuzz tests are short in a normal run. `Tests/FuzzTests/Mutator.swift` tells you how to run a longer search.
 

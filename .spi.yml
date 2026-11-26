@@ -1,0 +1,16 @@
+# The documentation that the Swift Package Index builds. SwiftHCL is the
+# package overview, so it is first. HCLMacrosPlugin and TestSupport are not
+# products, so they have no documentation.
+version: 1
+builder:
+  configs:
+    - documentation_targets:
+        - SwiftHCL
+        - HCL
+        - HCLMacros
+        - HCLWrite
+        - HCLExtensions
+        - HCLTest
+        - Cty
+        - CtyStdlib
+        - CtyMessagePack

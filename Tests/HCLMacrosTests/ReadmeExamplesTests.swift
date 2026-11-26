@@ -1,4 +1,5 @@
 import Cty
+import CtyMessagePack
 import CtyStdlib
 import Foundation
 import HCL
@@ -165,6 +166,25 @@ private func withFile<R>(_ content: String, _ body: (String) throws -> R) throws
     let content = nested.body.partialContent(matching: schema).value.content
     #expect(content.blocks.first?.labels == ["b"])
     #expect(Module.hclFields.count == 2)
+  }
+
+  // The landing pages of the documentation have these examples.
+  @Test func documentationExamples() throws {
+    let service: CtyValue = ["name": "web", "port": 8080]
+    #expect("\(service.type)" == "object({name = string, port = number})")
+
+    let value: CtyValue = ["name": "web"]
+    let bytes = try value.messagePackEncoded()
+    let copy = try CtyValue(messagePack: bytes, as: value.type)
+    #expect(copy == value)
+
+    let name = try CtyFunction.upper("web")
+    #expect(name == "WEB")
+
+    let source = "replicas = 1 # more\n"
+    let file = try HCLWrite.parseConfiguration(source, filename: "service.hcl").requireValue()
+    try file.body.setAttribute("replicas", value: 3)
+    #expect("\(file)" == "replicas = 3 # more\n")
   }
 
   @Test func theReadmeHasTheSameCode() throws {
