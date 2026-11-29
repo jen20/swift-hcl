@@ -42,6 +42,12 @@ private struct Listener: HCLDecodable {
   }
 }
 
+@HCLDecodable
+private struct Module {
+  @HCLLabel let name: String
+  @HCLBlock("module") let modules: HCLBlockList<Module>
+}
+
 private let context = HCLEvaluationContext(
   variables: [
     "env": "production",
@@ -144,6 +150,21 @@ private func withFile<R>(_ content: String, _ body: (String) throws -> R) throws
     try web.body.setAttribute("replicas", value: 3)
 
     #expect(try "\(file)" == codeBlocks("hcl")[1])
+  }
+
+  @Test func limitsTheDepthOfBlocks() throws {
+    let file = try HCLSyntax.parseConfiguration(codeBlocks("hcl")[0], filename: "app.hcl").get()
+    let result = HCLDecoder(context: context, maximumBlockDepth: 100).decode(
+      Config.self, from: file.body)
+    #expect(result.value?.services.count == 2)
+
+    let nested = try HCLSyntax.parseConfiguration(
+      "name = \"\"\nmodule \"b\" {\n}\n", filename: "app.hcl"
+    ).get()
+    let schema = HCLBodySchema(blocks: [HCLBlockHeaderSchema(type: "module", labelNames: ["name"])])
+    let content = nested.body.partialContent(matching: schema).value.content
+    #expect(content.blocks.first?.labels == ["b"])
+    #expect(Module.hclFields.count == 2)
   }
 
   @Test func theReadmeHasTheSameCode() throws {

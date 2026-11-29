@@ -400,7 +400,8 @@ private let decodeBodyCases: [DecodeBodyCase] = [
   // Go HCL has four more cases here, which decode into a value that the
   // test fills first: "Retain nested block", "Retain values in nested
   // block", "Retain values in nested block list" and "Remove additional
-  // elements from the list". swift-hcl always decodes into a new value.
+  // elements from the list". swift-hcl always decodes into a new value
+  // (see "Differences from the Go libraries" in README.md).
   // Make sure decoding value slices works the same as pointer slices.
   decoding(
     "{\"nested\":[{\"b\":\"bar\"},{\"b\":\"baz\"}]}",
