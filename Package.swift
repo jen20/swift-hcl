@@ -61,6 +61,9 @@ let package = Package(
       dependencies: ["HCL", "HCLExtensions", "HCLTest", "Cty", "CtyStdlib", "TestSupport"]),
     .testTarget(name: "HCLTestTests", dependencies: ["HCLTest", "HCL", "Cty", "TestSupport"]),
     .testTarget(
+      name: "FuzzTests",
+      dependencies: ["HCL", "HCLWrite", "Cty", "CtyMessagePack", "CtyStdlib", "TestSupport"]),
+    .testTarget(
       name: "HCLExtensionsTests",
       dependencies: ["HCLExtensions", "HCL", "Cty", "CtyStdlib", "HCLTest", "TestSupport"]),
     .testTarget(
