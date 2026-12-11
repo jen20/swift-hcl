@@ -1,0 +1,3 @@
+import HCLFormatCommand
+
+HCLFormatCommand.main()

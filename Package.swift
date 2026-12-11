@@ -21,6 +21,7 @@ let package = Package(
     .library(name: "HCLExtensions", targets: ["HCLExtensions"]),
     .library(name: "HCLTest", targets: ["HCLTest"]),
     .library(name: "HCLMacros", targets: ["HCLMacros"]),
+    .executable(name: "hclfmt", targets: ["hclfmt"]),
   ],
   dependencies: [
     .package(url: "https://github.com/swiftlang/swift-syntax.git", "602.0.0"..<"605.0.0")
@@ -45,6 +46,11 @@ let package = Package(
       ]
     ),
 
+    // The command that formats HCL files. Its code is in a library target,
+    // because a test on Linux cannot import an executable target.
+    .target(name: "HCLFormatCommand", dependencies: ["HCL", "HCLWrite"]),
+    .executableTarget(name: "hclfmt", dependencies: ["HCLFormatCommand"]),
+
     .target(name: "TestSupport", dependencies: ["HCL"], path: "Tests/TestSupport"),
     .testTarget(name: "CtyTests", dependencies: ["Cty", "TestSupport"]),
     .testTarget(
@@ -59,6 +65,7 @@ let package = Package(
       dependencies: ["HCLExtensions", "HCL", "Cty", "CtyStdlib", "HCLTest", "TestSupport"]),
     .testTarget(
       name: "HCLWriteTests", dependencies: ["HCLWrite", "HCL", "Cty", "CtyStdlib", "TestSupport"]),
+    .testTarget(name: "HCLFormatCommandTests", dependencies: ["HCLFormatCommand"]),
     .testTarget(
       name: "HCLMacrosTests",
       dependencies: [
