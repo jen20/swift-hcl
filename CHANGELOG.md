@@ -4,7 +4,7 @@ This file lists the changes present in each release of the package.
 
 Releases follow [Semantic Versioning](https://semver.org). Before v1.0.0, no guarantees are made about source or binary stability.
 
-## 0.1.0 - 2026-12-17
+## 0.1.0 - 2026-12-21
 
 Initial release containing:
 
