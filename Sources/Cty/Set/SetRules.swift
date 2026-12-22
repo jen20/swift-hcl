@@ -11,7 +11,7 @@ extension CtySet {
     ///
     /// Values that are not equivalent can have the same hash. That makes
     /// the set slower, but not wrong.
-    func hash(_ value: Element) -> Int
+    func hash(_ value: Element) -> UInt32
 
     /// Whether two values are the same member of a set. A set never holds
     /// two equivalent values, and if two are added, it is not defined which

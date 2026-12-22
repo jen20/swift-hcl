@@ -10,7 +10,7 @@ import Testing
   @Test("TestBasicSetOps")
   func basicSetOps() {
     var s = CtySet.Set(rules: TestRules())
-    var want: [Int: [Int]] = [:]
+    var want: [UInt32: [Int]] = [:]
     #expect(s.buckets == want)
     s.insert(1)
     want[1] = [1]

@@ -46,24 +46,27 @@ import Testing
     }
   }
 
-  /// A write through a symbolic link keeps the link, and the permissions of
-  /// the file that it points to.
-  @Test func writesThroughASymbolicLink() throws {
-    let manager = FileManager.default
-    let directory = manager.temporaryDirectory.appendingPathComponent("hclfmt-\(UUID().uuidString)")
-    try manager.createDirectory(at: directory, withIntermediateDirectories: true)
-    defer { try? manager.removeItem(at: directory) }
-    let target = directory.appendingPathComponent("target.hcl")
-    let link = directory.appendingPathComponent("link.hcl")
-    try Data("a=1\n".utf8).write(to: target)
-    try manager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: target.path)
-    try manager.createSymbolicLink(at: link, withDestinationURL: target)
+  #if !os(WASI)
+    /// A write through a symbolic link keeps the link, and the permissions of
+    /// the file that it points to.
+    @Test func writesThroughASymbolicLink() throws {
+      let manager = FileManager.default
+      let directory = manager.temporaryDirectory.appendingPathComponent(
+        "hclfmt-\(UUID().uuidString)")
+      try manager.createDirectory(at: directory, withIntermediateDirectories: true)
+      defer { try? manager.removeItem(at: directory) }
+      let target = directory.appendingPathComponent("target.hcl")
+      let link = directory.appendingPathComponent("link.hcl")
+      try Data("a=1\n".utf8).write(to: target)
+      try manager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: target.path)
+      try manager.createSymbolicLink(at: link, withDestinationURL: target)
 
-    #expect(try HCLFormatCommand.run(.init(["-w", link.path])) == .success)
+      #expect(try HCLFormatCommand.run(.init(["-w", link.path])) == .success)
 
-    #expect(try String(contentsOf: target, encoding: .utf8) == "a = 1\n")
-    let mode = try manager.attributesOfItem(atPath: target.path)[.posixPermissions] as? NSNumber
-    #expect(mode?.intValue == 0o600)
-    #expect(try manager.destinationOfSymbolicLink(atPath: link.path) == target.path)
-  }
+      #expect(try String(contentsOf: target, encoding: .utf8) == "a = 1\n")
+      let mode = try manager.attributesOfItem(atPath: target.path)[.posixPermissions] as? NSNumber
+      #expect(mode?.intValue == 0o600)
+      #expect(try manager.destinationOfSymbolicLink(atPath: link.path) == target.path)
+    }
+  #endif
 }

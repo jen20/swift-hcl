@@ -197,7 +197,7 @@ extension CtyFunction {
   fileprivate static func formatted(_ format: String, _ arguments: [CtyValue]) throws -> String {
     var scanner = FormatScanner(format)
     var output: [UInt8] = []
-    var usedArguments = 0
+    var usedArguments: Int64 = 0
     while let part = try scanner.next() {
       switch part {
       case .literal(let bytes):
@@ -211,7 +211,7 @@ extension CtyFunction {
     // An argument that the format does not use is probably a mistake.
     if usedArguments < arguments.count {
       throw ArgumentError(
-        index: usedArguments + 1,
+        index: Int(usedArguments) + 1,
         message: usedArguments == 0
           ? "too many arguments; no verbs in format string"
           : "too many arguments; only \(usedArguments) used by format string")
@@ -230,7 +230,7 @@ extension CtyFunction {
       // The number wrapped around.
       throw CtyError("argument index too large in \(quoteString(verb.text)) at \(verb.offset)")
     }
-    let argument = arguments[verb.argumentNumber - 1]
+    let argument = arguments[Int(verb.argumentNumber - 1)]
 
     if verb.mode != "v" && argument.isNull {
       throw unsupportedValue(verb, "null value cannot be formatted")

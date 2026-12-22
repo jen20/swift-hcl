@@ -214,7 +214,7 @@ private final class Encapsulated: Sendable {
       String(decoding: string.setHashBytes, as: UTF8.self)
         == "\"a\\\"b\\\\c\\n\\x7f\\u2028\u{E9}\u{1F600}\u{301}\\u00ad\\ufeff\\u0378\"")
     #expect(
-      String(decoding: CtyValue.number(1_234_567_890_123).setHashBytes, as: UTF8.self)
+      String(decoding: CtyValue.number(1_234_567_890_123 as Int64).setHashBytes, as: UTF8.self)
         == "1.23456789e+12")
   }
 

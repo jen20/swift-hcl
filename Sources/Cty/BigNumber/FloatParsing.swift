@@ -39,7 +39,7 @@ extension BigNumber.Float {
     let powerOfTwo = Int64(digits.bitWidth) &+ Int64(pointOffset) &+ exponent
     let powerOfFive = Int64(pointOffset) &+ (exponentBase == 10 ? exponent : 0)
 
-    guard let powerOfTwo = Int(exactly: powerOfTwo), exponentRange.contains(powerOfTwo) else {
+    guard exponentRange.contains(powerOfTwo) else {
       throw BigNumber.ParseError(message: "exponent overflow")
     }
     // This float keeps all the digits, so that only the last step rounds.

@@ -329,57 +329,59 @@ import Testing
     if case .panic = testCase.want { testCase.name } else { nil }
   }
 
-  /// Runs the case with the name in an exit test, and expects the process to
-  /// stop. Swift 6.2 does not let an exit test capture a value, so each case
-  /// that stops has an exit test of its own, which finds the case by its
-  /// index in `stoppingCaseNames`.
-  static func expectStops(_ name: String) async -> ExitTest.Result? {
-    switch stoppingCaseNames.firstIndex(of: name) {
-    case 0:
-      return await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
-        _ = UnknownRefinementTests.build(UnknownRefinementTests.stoppingCaseNames[0])
+  #if !os(WASI)
+    /// Runs the case with the name in an exit test, and expects the process to
+    /// stop. Swift 6.2 does not let an exit test capture a value, so each case
+    /// that stops has an exit test of its own, which finds the case by its
+    /// index in `stoppingCaseNames`.
+    static func expectStops(_ name: String) async -> ExitTest.Result? {
+      switch stoppingCaseNames.firstIndex(of: name) {
+      case 0:
+        return await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
+          _ = UnknownRefinementTests.build(UnknownRefinementTests.stoppingCaseNames[0])
+        }
+      case 1:
+        return await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
+          _ = UnknownRefinementTests.build(UnknownRefinementTests.stoppingCaseNames[1])
+        }
+      case 2:
+        return await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
+          _ = UnknownRefinementTests.build(UnknownRefinementTests.stoppingCaseNames[2])
+        }
+      case 3:
+        return await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
+          _ = UnknownRefinementTests.build(UnknownRefinementTests.stoppingCaseNames[3])
+        }
+      case 4:
+        return await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
+          _ = UnknownRefinementTests.build(UnknownRefinementTests.stoppingCaseNames[4])
+        }
+      case 5:
+        return await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
+          _ = UnknownRefinementTests.build(UnknownRefinementTests.stoppingCaseNames[5])
+        }
+      case 6:
+        return await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
+          _ = UnknownRefinementTests.build(UnknownRefinementTests.stoppingCaseNames[6])
+        }
+      case 7:
+        return await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
+          _ = UnknownRefinementTests.build(UnknownRefinementTests.stoppingCaseNames[7])
+        }
+      case 8:
+        return await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
+          _ = UnknownRefinementTests.build(UnknownRefinementTests.stoppingCaseNames[8])
+        }
+      case 9:
+        return await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
+          _ = UnknownRefinementTests.build(UnknownRefinementTests.stoppingCaseNames[9])
+        }
+      default:
+        Issue.record("No exit test for the case \(name)")
+        return nil
       }
-    case 1:
-      return await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
-        _ = UnknownRefinementTests.build(UnknownRefinementTests.stoppingCaseNames[1])
-      }
-    case 2:
-      return await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
-        _ = UnknownRefinementTests.build(UnknownRefinementTests.stoppingCaseNames[2])
-      }
-    case 3:
-      return await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
-        _ = UnknownRefinementTests.build(UnknownRefinementTests.stoppingCaseNames[3])
-      }
-    case 4:
-      return await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
-        _ = UnknownRefinementTests.build(UnknownRefinementTests.stoppingCaseNames[4])
-      }
-    case 5:
-      return await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
-        _ = UnknownRefinementTests.build(UnknownRefinementTests.stoppingCaseNames[5])
-      }
-    case 6:
-      return await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
-        _ = UnknownRefinementTests.build(UnknownRefinementTests.stoppingCaseNames[6])
-      }
-    case 7:
-      return await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
-        _ = UnknownRefinementTests.build(UnknownRefinementTests.stoppingCaseNames[7])
-      }
-    case 8:
-      return await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
-        _ = UnknownRefinementTests.build(UnknownRefinementTests.stoppingCaseNames[8])
-      }
-    case 9:
-      return await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
-        _ = UnknownRefinementTests.build(UnknownRefinementTests.stoppingCaseNames[9])
-      }
-    default:
-      Issue.record("No exit test for the case \(name)")
-      return nil
     }
-  }
+  #endif
 
   @Test("TestValueRefine", arguments: valueRefineCases)
   func valueRefine(_ testCase: Case) async {
@@ -388,11 +390,16 @@ import Testing
       let got = testCase.build()
       #expect(got == want)
     case .panic(let message):
-      let result = await Self.expectStops(testCase.name)
-      if let result {
-        let stderr = String(decoding: result.standardErrorContent, as: UTF8.self)
-        #expect(stderr.contains(message), "stderr: \(stderr)")
-      }
+      #if os(WASI)
+        // WASI cannot start the child process of an exit test.
+        _ = message
+      #else
+        let result = await Self.expectStops(testCase.name)
+        if let result {
+          let stderr = String(decoding: result.standardErrorContent, as: UTF8.self)
+          #expect(stderr.contains(message), "stderr: \(stderr)")
+        }
+      #endif
     }
   }
 }

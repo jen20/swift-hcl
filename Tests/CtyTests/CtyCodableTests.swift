@@ -4,6 +4,7 @@
 
 import Cty
 import Foundation
+import TestSupport
 import Testing
 
 /// The error as the convert tests print it: the path, then the message.
@@ -232,7 +233,7 @@ struct CtyCodableTests {
         == "value must be a whole number, between -128 and 127")
     #expect(
       errorString { _ = try decoder.decode(Int.self, from: .number(1.5)) }
-        == "value must be a whole number, between -9223372036854775808 and 9223372036854775807")
+        == "value must be a whole number, between \(Int.min) and \(Int.max)")
     #expect(try decoder.decode(UInt64.self, from: .number(UInt64.max)) == UInt64.max)
     #expect(
       errorString { _ = try decoder.decode(UInt8.self, from: .number(-1)) }
@@ -357,15 +358,10 @@ struct CtyCodableTests {
     for _ in 0..<64 {
       value = try .list([.object(["children": value])])
     }
-    let decoded = try await withCheckedThrowingContinuation {
-      (continuation: CheckedContinuation<Int, any Error>) in
-      let thread = Thread { [value] in
-        continuation.resume(
-          with: Result { try CtyValueDecoder().decode([Tree].self, from: value).count })
-      }
-      thread.stackSize = 512 * 1024
-      thread.start()
+    let result = await onSmallStack(value) { value in
+      Result { try CtyValueDecoder().decode([Tree].self, from: value).count }
     }
+    let decoded = try result.get()
     #expect(decoded == 1)
   }
 

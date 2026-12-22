@@ -8,7 +8,7 @@ It matches the behavior of the Go reference implementation of HCL, except for th
 
 ## Requirements
 
-Swift 6.2 or later, on macOS 15, iOS 18, tvOS 18, watchOS 11, visionOS 2, or Linux.
+Swift 6.2 or later, on macOS 15, iOS 18, tvOS 18, watchOS 11, visionOS 2, Linux, or WASM.
 
 ## Installation
 

@@ -44,10 +44,10 @@ private func strings(_ values: String...) throws -> CtyValue {
   #expect(try CtyFunction.substring(.string("hello"), .number(-2), .number(0)) == .string("lo"))
   #expect(
     errorMessage { try CtyFunction.substring(.string("hello"), .number(1.5), .number(2)) }
-      == "value must be a whole number, between -9223372036854775808 and 9223372036854775807")
+      == "value must be a whole number, between \(Int.min) and \(Int.max)")
   #expect(
     errorMessage { try CtyFunction.substring(.string("hello"), .number(1), .number(0.5)) }
-      == "value must be a whole number, between -9223372036854775808 and 9223372036854775807")
+      == "value must be a whole number, between \(Int.min) and \(Int.max)")
 }
 
 @Test func joinErrors() throws {
@@ -94,7 +94,7 @@ private func strings(_ values: String...) throws -> CtyValue {
       == "the number of spaces must not be negative")
   #expect(
     errorMessage { try CtyFunction.indent(.number(1.5), .string("a")) }
-      == "value must be a whole number, between -9223372036854775808 and 9223372036854775807")
+      == "value must be a whole number, between \(Int.min) and \(Int.max)")
 }
 
 @Test func trimFunctionsWorkOnBytesAndRunes() throws {

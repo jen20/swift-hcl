@@ -22,22 +22,22 @@ extension BigNumber {
     init() {}
 
     /// The exact decimal value of `value × 2**shift`.
-    init(_ value: BigNumber.Natural, shift: Int) {
+    init(_ value: BigNumber.Natural, shift: some BinaryInteger) {
       if value.isZero { return }
       var m = value
-      var shift = shift
+      var shift = Int64(shift)
 
       // If the shift is to the right, first remove the trailing zero
       // bits of m. A shift in decimal is likely slower.
       if shift < 0 {
-        let s = Swift.min(-shift, m.trailingZeroBitCount)
-        m >>= s
+        let s = Swift.min(-shift, Int64(m.trailingZeroBitCount))
+        m >>= Int(s)
         shift += s
       }
 
       // Do a left shift in binary.
       if shift > 0 {
-        m <<= shift
+        m <<= Int(shift)
         shift = 0
       }
 
@@ -54,11 +54,11 @@ extension BigNumber {
 
       // Do the rest of a right shift in decimal.
       if shift < 0 {
-        while shift < -Self.maxShift {
+        while shift < -Int64(Self.maxShift) {
           shiftRight(Self.maxShift)
-          shift += Self.maxShift
+          shift += Int64(Self.maxShift)
         }
-        shiftRight(-shift)
+        shiftRight(Int(-shift))
       }
     }
 

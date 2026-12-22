@@ -53,14 +53,20 @@ package struct HCLFormatCommand {
       let url = URL(fileURLWithPath: file).resolvingSymlinksInPath()
       let source = [UInt8](try Data(contentsOf: url))
       let result = try format(source, name: file, options) { formatted in
-        // An atomic write leaves the old file in place if it fails.
-        let permissions = try FileManager.default.attributesOfItem(atPath: url.path)[
-          .posixPermissions]
-        try Data(formatted).write(to: url, options: .atomic)
-        if let permissions {
-          try FileManager.default.setAttributes(
-            [.posixPermissions: permissions], ofItemAtPath: url.path)
-        }
+        #if os(WASI)
+          // WASI has no temporary files, so an atomic write is not possible.
+          // This write keeps the file, and so keeps its permissions.
+          try Data(formatted).write(to: url)
+        #else
+          // An atomic write leaves the old file in place if it fails.
+          let permissions = try FileManager.default.attributesOfItem(atPath: url.path)[
+            .posixPermissions]
+          try Data(formatted).write(to: url, options: .atomic)
+          if let permissions {
+            try FileManager.default.setAttributes(
+              [.posixPermissions: permissions], ofItemAtPath: url.path)
+          }
+        #endif
       }
       if status != .failure, result != .success { status = result }
     }

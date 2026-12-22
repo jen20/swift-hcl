@@ -225,9 +225,9 @@ extension MessagePack {
           throw bodyFailure("length bound refinement must be integer or [integer, bool] array")
         }
         if rawKey == RefinementKey.lengthMin.rawValue {
-          added.limitLength(to: Int(truncatingIfNeeded: bound)...)
+          added.limitLength(to: Int(clamping: bound)...)
         } else {
-          added.limitLength(to: ...Int(truncatingIfNeeded: bound))
+          added.limitLength(to: ...Int(clamping: bound))
         }
       case .numberMin, .numberMax:
         if type != .number {

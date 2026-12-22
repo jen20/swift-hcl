@@ -5,8 +5,8 @@ import Testing
 /// Rules for tests that accept only ints, with a hash of the int modulo 16,
 /// so that two values that are not equivalent can have the same hash.
 struct TestRules: CtySet.Rules {
-  func hash(_ value: Int) -> Int {
-    value % 16
+  func hash(_ value: Int) -> UInt32 {
+    UInt32(value % 16)
   }
 
   func equivalent(_ a: Int, _ b: Int) -> Bool {
