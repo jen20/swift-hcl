@@ -1253,13 +1253,13 @@ private let elementCases = try! namedCases([
   ),
   Case(  // minimum valid index
     listOfStrings,
-    .number(-9_223_372_036_854_775_808),
+    .number(Int.min),
     .string("the"),
     false
   ),
   Case(  // maximum valid index
     listOfStrings,
-    .number(9_223_372_036_854_775_807),
+    .number(Int.max),
     .string("fox"),
     false
   ),

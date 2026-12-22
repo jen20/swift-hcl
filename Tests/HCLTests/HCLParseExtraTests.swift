@@ -149,7 +149,7 @@ private func lines(_ diagnostics: HCLDiagnostics) -> [String] {
     #expect(file == nil)
     #expect(
       lines(diagnostics) == [
-        "1|Failed to read configuration|Can't read \(path): read \(path): is a directory.|<nil>"
+        "1|Failed to read configuration|Can't read \(path): read \(path): \(directoryReadError).|<nil>"
       ])
     #expect(parser.files.isEmpty)
   }

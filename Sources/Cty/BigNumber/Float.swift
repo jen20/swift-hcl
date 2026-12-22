@@ -35,7 +35,7 @@ extension BigNumber {
 
     /// The range of the exponent of a finite float. A result above the
     /// range is an infinity, and a result below it is zero.
-    static let exponentRange = Int(Int32.min)...Int(Int32.max)
+    static let exponentRange = Int64(Int32.min)...Int64(Int32.max)
 
     /// The precision in bits. An infinity can have a precision of 0, so
     /// that it does not change the precision of a result.
@@ -48,7 +48,10 @@ extension BigNumber {
     let mantissa: BigNumber.Natural
     /// The exponent of a finite float, whose magnitude is
     /// `0.mantissa × 2**exponent`.
-    let exponent: Int
+    ///
+    /// It has 64 bits on each platform, because the sum of two exponents
+    /// does not fit in 32 bits.
+    let exponent: Int64
 
     /// A float without a mantissa: a zero or an infinity.
     private init(_ kind: Kind, isNegative: Bool, precision: Int) {
@@ -65,11 +68,11 @@ extension BigNumber {
     ///   than the magnitude, because bits below it are already gone. Then
     ///   the magnitude must have more bits than the precision.
     init(
-      isNegative: Bool, magnitude: BigNumber.Natural, scale: Int = 0, precision: Int,
+      isNegative: Bool, magnitude: BigNumber.Natural, scale: Int64 = 0, precision: Int,
       hasLowerBits: Bool = false
     ) {
       var mantissa = magnitude
-      var exponent = magnitude.bitWidth + scale
+      var exponent = Int64(magnitude.bitWidth) + scale
       let extraBits = magnitude.bitWidth - precision
 
       if magnitude.isZero || exponent < Self.exponentRange.lowerBound {
@@ -100,7 +103,7 @@ extension BigNumber {
     }
 
     /// A finite float with exactly these parts.
-    init(isNegative: Bool, mantissa: BigNumber.Natural, exponent: Int, precision: Int) {
+    init(isNegative: Bool, mantissa: BigNumber.Natural, exponent: Int64, precision: Int) {
       self.precision = precision
       kind = .finite
       self.isNegative = isNegative
@@ -138,10 +141,10 @@ extension BigNumber.Float {
       return
     }
     var magnitude = BigNumber.Natural(value.significandBitPattern)
-    var scale = Int(Double.leastNormalMagnitude.exponent) - Double.significandBitCount
+    var scale = Int64(Double.leastNormalMagnitude.exponent) - Int64(Double.significandBitCount)
     if value.isNormal {
       magnitude |= BigNumber.Natural(1) << Double.significandBitCount
-      scale = Int(value.exponent) - Double.significandBitCount
+      scale = Int64(value.exponent) - Int64(Double.significandBitCount)
     }
     self.init(isNegative: isNegative, magnitude: magnitude, scale: scale, precision: precision)
   }
@@ -180,7 +183,7 @@ extension BigNumber.Float {
   }
 
   /// The power of two that the mantissa, read as an integer, is scaled by.
-  var scale: Int { exponent - mantissa.bitWidth }
+  var scale: Int64 { exponent - Int64(mantissa.bitWidth) }
 
   /// The float truncated toward zero to an integer, or `nil` for an
   /// infinity.
@@ -194,7 +197,7 @@ extension BigNumber.Float {
         ? BigNumber.Integer(0)
         : BigNumber.Integer(
           isNegative: isNegative,
-          magnitude: scale >= 0 ? mantissa << scale : mantissa >> -scale)
+          magnitude: scale >= 0 ? mantissa << Int(scale) : mantissa >> Int(-scale))
     }
   }
 
@@ -227,8 +230,8 @@ extension BigNumber.Float {
 
     // A Double has fewer bits if it is less than the smallest normal one.
     // The leading bit of the float is worth 2**(exponent - 1).
-    let missingBits = Swift.max(0, Int(Double.leastNormalMagnitude.exponent) - (exponent - 1))
-    let bits = Double.significandBitCount + 1 - missingBits
+    let missingBits = Swift.max(0, Int64(Double.leastNormalMagnitude.exponent) - (exponent - 1))
+    let bits = Int64(Double.significandBitCount) + 1 - missingBits
     let magnitude: Double
     let isAbove: Bool
     if bits <= 0 {
@@ -237,7 +240,7 @@ extension BigNumber.Float {
       isAbove = bits == 0 && minimumPrecision > 1
       magnitude = isAbove ? .leastNonzeroMagnitude : 0
     } else {
-      let rounded = rounded(toPrecision: bits)
+      let rounded = rounded(toPrecision: Int(bits))
       isAbove = rounded.magnitude > self.magnitude
       if rounded.isInfinite || rounded.exponent - 1 > Int(Double.greatestFiniteMagnitude.exponent) {
         return isNegative ? (-.infinity, .below) : (.infinity, .above)
@@ -263,7 +266,8 @@ extension Double {
       Double(float.mantissa.uint64)
       / Double(sign: .plus, exponent: float.mantissa.bitWidth - 1, significand: 1)
     self.init(
-      sign: isNegative ? .minus : .plus, exponent: float.exponent - 1, significand: significand)
+      sign: isNegative ? .minus : .plus, exponent: Int(float.exponent - 1), significand: significand
+    )
   }
 }
 
@@ -328,7 +332,7 @@ extension BigNumber.Float {
       let (quotient, remainder) = (mantissa << shift)
         .quotientAndRemainder(dividingBy: other.mantissa)
       return BigNumber.Float(
-        isNegative: isNegative, magnitude: quotient, scale: scale - other.scale - shift,
+        isNegative: isNegative, magnitude: quotient, scale: scale - other.scale - Int64(shift),
         precision: precision, hasLowerBits: !remainder.isZero)
     case (.zero, .zero), (.infinite, .infinite):
       preconditionFailure("division of zero by zero or infinity by infinity")
@@ -349,9 +353,9 @@ extension BigNumber.Float {
       // Shift the mantissas so that their lowest bits are worth the same.
       let scale = Swift.min(self.scale, other.scale)
       let sum =
-        BigNumber.Integer(isNegative: isNegative, magnitude: mantissa << (self.scale - scale))
+        BigNumber.Integer(isNegative: isNegative, magnitude: mantissa << Int(self.scale - scale))
         + BigNumber.Integer(
-          isNegative: other.isNegative, magnitude: other.mantissa << (other.scale - scale))
+          isNegative: other.isNegative, magnitude: other.mantissa << Int(other.scale - scale))
       return BigNumber.Float(
         isNegative: sum.isNegative, magnitude: sum.magnitude, scale: scale, precision: precision)
     case (.infinite, .infinite):

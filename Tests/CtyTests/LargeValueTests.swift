@@ -1,10 +1,17 @@
 import Cty
 import Testing
 
+#if os(WASI)
+  // WASM has one thread, and a time limit blocks it until the limit is over.
+  private let limit: ConditionTrait = .enabled(if: true)
+#else
+  private let limit: TimeLimitTrait = .timeLimit(.minutes(1))
+#endif
+
 /// Large flat values. The time of each operation must grow with the size of
 /// the value, and not with its square. With the square, each test here takes
 /// many minutes.
-@Suite(.timeLimit(.minutes(1)))
+@Suite(limit)
 struct LargeValueTests {
   private static let count = 30_000
 

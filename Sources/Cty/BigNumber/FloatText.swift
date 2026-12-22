@@ -91,7 +91,7 @@ extension BigNumber.Float {
     } else if s > 0 {
       m >>= s
     }
-    let e = exponent - m.bitWidth
+    let e = exponent - Int64(m.bitWidth)
 
     // 2) Compute lower bound by subtracting 1/2 ulp.
     let lower = BigNumber.DecimalText(m - 1, shift: e)

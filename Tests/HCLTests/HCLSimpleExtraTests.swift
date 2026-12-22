@@ -40,6 +40,13 @@ private func decodeFileError(_ filename: String) -> [String] {
   }
 }
 
+/// The message of the C library for the read of a directory.
+#if os(WASI)
+  let directoryReadError = "bad file descriptor"
+#else
+  let directoryReadError = "is a directory"
+#endif
+
 private func temporaryDirectory() throws -> URL {
   let url = FileManager.default.temporaryDirectory
     .appendingPathComponent("HCLSimpleExtraTests-\(UUID().uuidString)")
@@ -118,25 +125,27 @@ private func temporaryDirectory() throws -> URL {
     let path = url.path
     #expect(
       decodeFileError(path) == [
-        "1|Failed to read configuration|Can't read \(path): read \(path): is a directory.|<nil>"
+        "1|Failed to read configuration|Can't read \(path): read \(path): \(directoryReadError).|<nil>"
       ])
   }
 
-  @Test func unreadableFile() throws {
-    // The superuser can read the file anyway. Tests that run as root are a
-    // problem of the setup, so the test fails instead of skipping.
-    try #require(
-      getuid() != 0,
-      "Run the tests as a user who is not root: root can read a file with no permissions")
-    let path = try temporaryDirectory().appendingPathComponent("noperm.hcl").path
-    #expect(
-      FileManager.default.createFile(
-        atPath: path, contents: Data("foo = 1".utf8), attributes: [.posixPermissions: 0]))
-    #expect(
-      decodeFileError(path) == [
-        "1|Failed to read configuration|Can't read \(path): open \(path): permission denied.|<nil>"
-      ])
-  }
+  #if !os(WASI)
+    @Test func unreadableFile() throws {
+      // The superuser can read the file anyway. Tests that run as root are a
+      // problem of the setup, so the test fails instead of skipping.
+      try #require(
+        getuid() != 0,
+        "Run the tests as a user who is not root: root can read a file with no permissions")
+      let path = try temporaryDirectory().appendingPathComponent("noperm.hcl").path
+      #expect(
+        FileManager.default.createFile(
+          atPath: path, contents: Data("foo = 1".utf8), attributes: [.posixPermissions: 0]))
+      #expect(
+        decodeFileError(path) == [
+          "1|Failed to read configuration|Can't read \(path): open \(path): permission denied.|<nil>"
+        ])
+    }
+  #endif
 
   @Test func jsonFile() throws {
     let path = try temporaryDirectory().appendingPathComponent("c.JSON").path

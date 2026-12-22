@@ -12,33 +12,42 @@ import Synchronization
 /// from a box instead, and empties the box before it resumes the caller.
 /// This function keeps its own copy until the thread has resumed it, so
 /// the input is freed on the stack of the caller.
+///
+/// WASI has no threads, so `body` runs on the stack of the caller there. CI
+/// links the tests for WASM with a stack of 512 KiB.
 public func onSmallStack<Input: Sendable, Result: Sendable>(
   _ input: Input, _ body: @escaping @Sendable (Input) -> Result
 ) async -> Result {
-  let box = Box(input)
-  let result = await withCheckedContinuation {
-    (continuation: CheckedContinuation<Result, Never>) in
-    let thread = Thread {
-      let result = box.take(body)
-      continuation.resume(returning: result)
+  #if os(WASI)
+    return body(input)
+  #else
+    let box = Box(input)
+    let result = await withCheckedContinuation {
+      (continuation: CheckedContinuation<Result, Never>) in
+      let thread = Thread {
+        let result = box.take(body)
+        continuation.resume(returning: result)
+      }
+      thread.stackSize = 512 * 1024
+      thread.start()
     }
-    thread.stackSize = 512 * 1024
-    thread.start()
-  }
-  withExtendedLifetime(input) {}
-  return result
+    withExtendedLifetime(input) {}
+    return result
+  #endif
 }
 
-/// A value that one thread hands to another.
-private final class Box<Value: Sendable>: Sendable {
-  private let value: Mutex<Value?>
+#if !os(WASI)
+  /// A value that one thread hands to another.
+  private final class Box<Value: Sendable>: Sendable {
+    private let value: Mutex<Value?>
 
-  init(_ value: Value) {
-    self.value = Mutex(value)
-  }
+    init(_ value: Value) {
+      self.value = Mutex(value)
+    }
 
-  /// Empties the box, then calls `body` with the value.
-  func take<Result>(_ body: (Value) -> Result) -> Result {
-    body(value.withLock { $0.take() }!)
+    /// Empties the box, then calls `body` with the value.
+    func take<Result>(_ body: (Value) -> Result) -> Result {
+      body(value.withLock { $0.take() }!)
+    }
   }
-}
+#endif

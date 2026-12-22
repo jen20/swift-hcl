@@ -10,7 +10,7 @@ struct FormatVerb {
 
   /// The number of the argument to format. The first argument has the
   /// number 1.
-  var argumentNumber: Int
+  var argumentNumber: Int64
 
   /// The letter that selects the kind of formatting.
   var mode: Character
@@ -41,7 +41,7 @@ struct FormatScanner {
 
   private let bytes: [UInt8]
   private var position = 0
-  private var nextArgument = 1
+  private var nextArgument: Int64 = 1
 
   init(_ format: String) {
     bytes = Array(format.utf8)
@@ -65,11 +65,11 @@ struct FormatScanner {
     var isTooLarge = false
     // The flag 0 comes first, so a width never starts with zero.
     if let byte = current, byte.isASCIIDigit {
-      options.width = scanNumber(isTooLarge: &isTooLarge)
+      options.width = Int(clamping: scanNumber(isTooLarge: &isTooLarge))
     }
     if try requiredByte() == UInt8(ascii: ".") {
       position += 1
-      options.precision = scanNumber(isTooLarge: &isTooLarge)
+      options.precision = Int(clamping: scanNumber(isTooLarge: &isTooLarge))
     }
     var argument = nextArgument
     if try requiredByte() == UInt8(ascii: "[") {
@@ -123,21 +123,22 @@ struct FormatScanner {
   }
 
   /// Reads decimal digits, which can be none. The number wraps around on
-  /// overflow.
-  private mutating func scanNumber(isTooLarge: inout Bool) -> Int {
-    var number = 0
+  /// overflow. It has 64 bits, so that it wraps in the same way on each
+  /// platform.
+  private mutating func scanNumber(isTooLarge: inout Bool) -> Int64 {
+    var number: Int64 = 0
     while let byte = current, byte.isASCIIDigit {
       // The formatting of numbers stops at this limit, and that of strings
       // does not.
       if number > 1_000_000 { isTooLarge = true }
-      number = 10 &* number &+ Int(byte - UInt8(ascii: "0"))
+      number = 10 &* number &+ Int64(byte - UInt8(ascii: "0"))
       position += 1
     }
     return number
   }
 
   /// Reads an argument number between brackets.
-  private mutating func scanArgumentNumber() throws(CtyError) -> Int {
+  private mutating func scanArgumentNumber() throws(CtyError) -> Int64 {
     position += 1
     let first = try requiredByte()
     guard first.isASCIIDigit, first != UInt8(ascii: "0") else { throw unrecognizedCharacter() }

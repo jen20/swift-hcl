@@ -9,7 +9,7 @@ extension CtySet {
   /// This set is a value, so a copy is a new set.
   struct Set<Element: Sendable>: Sendable {
     /// The values, in buckets by their hash.
-    var buckets: [Int: [Element]]
+    var buckets: [UInt32: [Element]]
 
     /// The number of values in the buckets. Each change of the buckets must
     /// keep it in step.

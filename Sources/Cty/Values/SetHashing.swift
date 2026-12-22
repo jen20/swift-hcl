@@ -3,7 +3,7 @@
 struct SetRules: CtySet.OrderedRules {
   let type: CtyType
 
-  func hash(_ storage: CtyValue.Storage) -> Int {
+  func hash(_ storage: CtyValue.Storage) -> UInt32 {
     CtyValue(type: type, storage: storage).checksum
   }
 
@@ -68,8 +68,8 @@ extension CtyValue {
   /// The hash of the value in a set. Equal values have the same checksum in
   /// each run of a program, because it decides the order of some sets. The
   /// marks of the value do not change it.
-  package var checksum: Int {
-    Int(crc32IEEE(setHashBytes))
+  package var checksum: UInt32 {
+    crc32IEEE(setHashBytes)
   }
 
   /// The bytes from which a set computes the hash of a value. See

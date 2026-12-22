@@ -151,27 +151,29 @@ private func trimPrefix(_ string: String, _ prefix: String) -> String {
     #expect(describe(formattedTokens(file)) == describe(test.want))
   }
 
-  // A precondition stops the process, so each case runs in a child
-  // process.
-  @Test("TestObjectConsExprSetItem_attachedExprPanics/expression_attached_by_the_parser")
-  func setItemAttachedByParserStops() async {
-    await #expect(processExitsWith: .failure) {
-      let (_, object) = try parseTestObjectA("a = { hat = \"derby\", cat = \"calico\" }\n")
-      let attached = try #require(object.value(for: "hat"))
-      object.setItem("cat", expression: attached)
+  #if !os(WASI)
+    // A precondition stops the process, so each case runs in a child
+    // process.
+    @Test("TestObjectConsExprSetItem_attachedExprPanics/expression_attached_by_the_parser")
+    func setItemAttachedByParserStops() async {
+      await #expect(processExitsWith: .failure) {
+        let (_, object) = try parseTestObjectA("a = { hat = \"derby\", cat = \"calico\" }\n")
+        let attached = try #require(object.value(for: "hat"))
+        object.setItem("cat", expression: attached)
+      }
     }
-  }
 
-  @Test(
-    "TestObjectConsExprSetItem_attachedExprPanics/new_expression_attached_by_a_previous_SetItem")
-  func setItemAttachedBySetItemStops() async {
-    await #expect(processExitsWith: .failure) {
-      let (_, object) = try parseTestObjectA("a = { hat = \"derby\", cat = \"calico\" }\n")
-      let expression = try HCLWrite.Expression(literal: .string("bowler"))
-      object.setItem("hat", expression: expression)
-      object.setItem("cat", expression: expression)
+    @Test(
+      "TestObjectConsExprSetItem_attachedExprPanics/new_expression_attached_by_a_previous_SetItem")
+    func setItemAttachedBySetItemStops() async {
+      await #expect(processExitsWith: .failure) {
+        let (_, object) = try parseTestObjectA("a = { hat = \"derby\", cat = \"calico\" }\n")
+        let expression = try HCLWrite.Expression(literal: .string("bowler"))
+        object.setItem("hat", expression: expression)
+        object.setItem("cat", expression: expression)
+      }
     }
-  }
+  #endif
 
   @Test("TestObjectConsExprSetItem_quotedKey", arguments: setItemQuotedKeyCases)
   func setItemQuotedKey(_ test: SourceCase) throws {
@@ -281,17 +283,19 @@ private func trimPrefix(_ string: String, _ prefix: String) -> String {
     #expect(got == "a = { hat = <<EOT\np\nq\nEOT\ncat = \"calico\" }\n")
   }
 
-  @Test("TestInTreeAssertUnattached_afterAppend")
-  func assertUnattachedAfterAppend() async throws {
-    let expression = try HCLWrite.Expression(literal: .string("bowler"))
-    let parent = HCLWrite.NodeList()
-    parent.append(expression)
-    #expect(expression.parent != nil, "parent was not recorded when the expression was attached")
-    await #expect(processExitsWith: .failure) {
+  #if !os(WASI)
+    @Test("TestInTreeAssertUnattached_afterAppend")
+    func assertUnattachedAfterAppend() async throws {
       let expression = try HCLWrite.Expression(literal: .string("bowler"))
       let parent = HCLWrite.NodeList()
       parent.append(expression)
-      expression.assertUnattached()
+      #expect(expression.parent != nil, "parent was not recorded when the expression was attached")
+      await #expect(processExitsWith: .failure) {
+        let expression = try HCLWrite.Expression(literal: .string("bowler"))
+        let parent = HCLWrite.NodeList()
+        parent.append(expression)
+        expression.assertUnattached()
+      }
     }
-  }
+  #endif
 }

@@ -52,7 +52,8 @@ let tokensForValueCases: [ValueCase] = [
       tok(.numberLiteral, "0", 0)
     ]),
   .init(
-    id: "TestTokensForValue/cty.NumberIntVal(8e+13)", val: CtyValue.number(80_000_000_000_000),
+    id: "TestTokensForValue/cty.NumberIntVal(8e+13)",
+    val: CtyValue.number(80_000_000_000_000 as Int64),
     want: [
       tok(.numberLiteral, "80000000000000", 0)
     ]),

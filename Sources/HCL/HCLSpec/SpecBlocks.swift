@@ -473,7 +473,11 @@ extension BlockObjectSpec: BlockKeyedSpec {
     _ content: HCLBodyContent, _ blockLabels: [BlockLabel],
     _ context: HCLEvaluationContext?
   ) -> HCLResult<CtyValue> {
-    let (value, diagnostics) = decodeBlocks(content, context, make: CtyValue.object).pair
+    // CtyValue.object does not throw. On WASM, a call to it as a function
+    // that throws a CtyError traps, so it needs a closure of that type.
+    let (value, diagnostics) = decodeBlocks(content, context) { elements throws(CtyError) in
+      CtyValue.object(elements)
+    }.pair
     if let value { return HCLResult(value, diagnostics: diagnostics) }
     return HCLResult(.emptyObject, diagnostics: diagnostics)
   }

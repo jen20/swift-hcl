@@ -159,19 +159,21 @@ private func levels(of tree: SafeTree) -> Int {
     #expect(released == depth)
   }
 
-  /// The same release with arrays overflows the stack. This shows that
-  /// the test above runs on a stack that recursion overflows.
-  @Test func deepArrayReleaseOverflows() async {
-    await #expect(processExitsWith: .failure) {
-      _ = await onSmallStack(100_000) { depth in
-        var tree = ArrayTree()
-        for _ in 0..<depth {
-          tree = ArrayTree(children: [tree])
+  #if !os(WASI)
+    /// The same release with arrays overflows the stack. This shows that
+    /// the test above runs on a stack that recursion overflows.
+    @Test func deepArrayReleaseOverflows() async {
+      await #expect(processExitsWith: .failure) {
+        _ = await onSmallStack(100_000) { depth in
+          var tree = ArrayTree()
+          for _ in 0..<depth {
+            tree = ArrayTree(children: [tree])
+          }
+          return tree.children.count
         }
-        return tree.children.count
       }
     }
-  }
+  #endif
 
   /// A tree with HCLBlockList children decodes and releases at any depth,
   /// with no default limit.

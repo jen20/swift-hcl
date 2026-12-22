@@ -12,6 +12,9 @@
   import Musl
 #elseif canImport(Android)
   import Android
+#elseif canImport(wasi_pthread)
+  // WASILibc does not export the functions of pthread.h.
+  import wasi_pthread
 #endif
 
 /// The children of a node, whose release does not recurse.
